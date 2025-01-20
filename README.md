@@ -1,93 +1,152 @@
-# Practical Tools for Control Engineers Homework repo
+# Instructions on how to build the framework 
 
+## Install WSL:
+- Using this [link](https://learn.microsoft.com/en-us/windows/wsl/install) follow the instructions on how to install WSL on your windows machine. 
+- Install Ubuntu 22.04.3 LTS
+    - Start WSL and set username and password
 
+## Install ROS2
+- Follow the official documentation to install ROS2: [link](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html)
+- The version used is: Ros2 Humble
+- Official tutorials can be found [here](https://docs.ros.org/en/humble/Tutorials.html). These teach the basic concepts of ROS. (For your own understanding)
 
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
-
+### Create your Workspace
+In the terminal execute the following code:
 ```
-cd existing_repo
-git remote add origin https://gitlab.kit.edu/balint.varga2/practical-tools-for-control-engineers-homework-repo.git
-git branch -M main
-git push -uf origin main
+mkdir -p ~/ros2_ws/src
+cd ~/ros2_ws/src
+```
+This creates a workspace called "ros2_ws" which includes a source folder "src". Then navigates to the src folder. 
+
+## Connect to Github and clone repository
+In order to pull the repository from Github, authentification using HTTPS is necessary. Therefore a access token has to be generated:
+- Log into GitLab using your Kit account
+- Click on the user icon and go to "Edit profile"
+- Select "Access tokens" and add new token -> select a name and "api"
+- Save the token (in a file or in your notes) as it functions as a password everytime git is used to push and pull your code
+
+## Fork you repository
+Since you have to work on your own, first you have to fork this repository by clicking on right side top, "Fork" button
+
+## Clone the repository into your workspace
+In the source folder of your workspace clone the repository from github
+```
+cd ~/ros2_ws/src
+git clone https://gitlab.kit.edu/kit/irs/rus/ks/varga/practical-tools-for-control-engineers.git
+```
+Insert your username and the password which corresponds to the generated access token. 
+Use the following lines to check weather the cloning was successfull:
+```
+cd practical-tools-for-control-engineers
+git status
 ```
 
-## Integrate with your tools
+### Create local branch to track remote branches:  TODO Balint
+Connect main to remote main:
+```
+git branch -u origin/main main
+```
+Create other with tracking:
+```
+git checkout -t origin/main
+```
+Checkout (change to) work branch
+```
+git checkout test-work-branch
+```
 
-- [ ] [Set up project integrations](https://gitlab.kit.edu/balint.varga2/practical-tools-for-control-engineers-homework-repo/-/settings/integrations)
+### Configure Git username and password
+Set username and email:
+```
+git config --global user.name "uxxxx"
+```
+```
+git config --global user.email "uxxxx@student.kit.edu"
+```
 
-## Collaborate with your team
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+## Build the Framework
 
-## Test and Deploy
+### Install necessary python packages
+Install Pip:
+```
+sudo apt install python3-pip
+```
+Install Pygame:
+```
+pip install pygame casadi
+```
 
-Use the built-in continuous integration in GitLab.
+### Build workspace
+[Colcon](https://colcon.readthedocs.io/en/released/user/installation.html) is used to build packages in ROS
+```
+sudo apt install python3-colcon-common-extensions
+```
+Build the workspace.
+```
+cd ~/ros2_ws
+colcon build 
+```
+Build one package seperately using symlink install. Necessary for simulation. 
+```
+colcon build --packages-select crossing_gui_ros2 --symlink-install
+```
+Source the workspace in order to run the code. 
+```
+source install/setup.bash
+```
+This process has to be repeated if changes to the code is made. 
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+### Edit .bashrc
+.bashrc is a file which is run during startup of a new terminal. 
+- Open the bashrc-file using an editor (gedit). 
+```
+gedit ~/.bashrc 
+```
+- Add the following lines to (the end of) the file:
+```
+source ~/ros2_ws/install/setup.bash
+source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash
+source /opt/ros/humble/setup.bash
+```
 
-***
+# Install VS code
+In order to rework the code and make the homework an editor is necessary/usefull. VS Code may be used. 
+You can use the following [link](https://learn.microsoft.com/de-de/windows/wsl/tutorials/wsl-vscode) to install VS Code on windows and use it in WSL. 
+After opening VS Code, click in the bottom left corner to connect VS Code to WSL ("Connect to WSL" will pop up at the top of the screen).
 
-# Editing this README
+On the right side (third icon from top) Github versioning can be used to track, push and pull the changes. 
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+# Simulation
 
-## Suggestions for a good README
+## Launch 
+The simulation can be started using the launch file start_simulation_launch.py using the following command:
+```
+ros2 launch crossing_gui_ros2 start_simulation_launch.py
+```
+Two windows will show up. The simulation consisting of a car and a pedestrain and a control panel. They are shown in the following picture. 
+Using "rqt_graph" the connections between the nodes can be seen. 
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+![img](readmeImg/Simulation_Crossing.png){width=50%}
 
-## Name
-Choose a self-explaining name for your project.
+In the "Pedestrain keyboard control" there are three main functions. **Reset** button to reset the scene. **Start LOG** to start recording of the scene. Afterwards the plot is safed into the workspace (ros2_ws/src/results/documentation/plots/plot_xxx.pdf).
+The five **blue buttons** can be used to simulate different scenarios of the crossing. 
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## Structure
+The following graphic shows the structure of the ROS environment. i.e. how the nodes (blue background) are connected and interact with each other. 
+![img](readmeImg/Simulation_Environment.png){width=50%}
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+## Homework
+In this task, you will customize the **decision_making_node** to implement a different method for deciding the intersection scenario.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Right now a simple solution is used in order to resolve the problem: If the 
+distance between the pedestrian and the car reaches a certain minimum value the car stops, waits for 10 seconds and continues driving. 
+In the homwork you will change the code with your own decision making solution. 
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+If you make changes to the code, the workspace has to be rebuild using:
+```
+cd ~/ros2_ws
+colcon build
+source install/setup.bash
+```
+Afterwardes the simulation can be launched again. 
