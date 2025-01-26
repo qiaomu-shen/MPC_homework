@@ -7,11 +7,12 @@ package_name = 'crossing_gui_ros2'
 
 simulation_node_functions_folder_name = 'simulation_node_functions'
 pedestrian_control_nodes_folder_name = 'pedestrian_control_nodes'
+vehicle_control_nodes_folder_name = 'vehicle_control_nodes'
 
 
 path_to_simulation_node_functions = os.path.join(package_name, simulation_node_functions_folder_name)
 path_to_pedestrian_control_nodes = os.path.join(package_name, pedestrian_control_nodes_folder_name)
-
+path_to_vehicle_control_nodes = os.path.join(package_name, vehicle_control_nodes_folder_name)
 path_to_launch_file_python_scripts = os.path.join('launch', 'scripts')
 
 setup(
@@ -21,7 +22,14 @@ setup(
     packages=[package_name,
               path_to_simulation_node_functions,
               path_to_pedestrian_control_nodes,
+              path_to_vehicle_control_nodes,
               path_to_launch_file_python_scripts],
+
+    package_data={
+      'crossing_gui_ros2': ['fonts/*.ttf'],
+    },
+    include_package_data=True,
+    
     data_files=[
         # List of tuples where the first element is the path to the directory where the files should be installed,
         # and the second element is a list of files to install there.
