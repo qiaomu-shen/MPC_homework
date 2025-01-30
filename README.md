@@ -26,8 +26,9 @@ In order to pull the repository from Github, authentification using HTTPS is nec
 - Save the token (in a file or in your notes) as it functions as a password everytime git is used to push and pull your code
 
 ## Fork you repository
-Since you have to work on your own, first you have to fork this repository by clicking on right side top, "Fork" button. Choose your namespace, see image.
-![img](readmeImg/git_namespace_ptce.jpg){width=50%}
+Since you have to work on your own, first you have to fork this repository by clicking on right side top, "Fork" button. Choose your namespace, YOUR-GIT-NAMESPACE, see image.
+
+![img](readmeImg/git_namespace_ptce.jpg){width=100%}
 
 ## Clone the repository into your workspace
 In the source folder of your workspace clone the forked repository from your personal working space
