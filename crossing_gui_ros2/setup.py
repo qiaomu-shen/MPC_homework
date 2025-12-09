@@ -23,10 +23,15 @@ setup(
               path_to_simulation_node_functions,
               path_to_pedestrian_control_nodes,
               path_to_vehicle_control_nodes,
-              path_to_launch_file_python_scripts],
+              path_to_launch_file_python_scripts,
+              'crossing_gui_ros2.fonts',
+              'crossing_gui_ros2.imgs',],
 
     package_data={
-      'crossing_gui_ros2': ['fonts/*.ttf'],
+        'crossing_gui_ros2': [
+            'fonts/*.ttf',
+            'imgs/*.png',
+        ],
     },
     include_package_data=True,
     
@@ -44,12 +49,7 @@ setup(
         # Install the YAML config files:
         (os.path.join('share', package_name, 'config'), glob('config/*.yaml')),
 
-        # Additional resources:
-        (os.path.join('lib', 'python3.8', 'site-packages', package_name, 'imgs'), glob('crossing_gui_ros2/imgs/*.png') ),
-        (os.path.join('lib', 'python3.8', 'site-packages', package_name, 'fonts'), glob('crossing_gui_ros2/fonts/*.ttf') ),
-        #
-
-        # Syntax:  ( target_directory, [list of files to be put there] )
+        
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -60,7 +60,6 @@ setup(
     maintainer_email='urxel@student.kit.edu',
     description='Simulation of the pedestrian crossing scenario in urxel master thesis.',
     license='Apache 2.0',
-    tests_require=['pytest'], # this is necessary for test codes
     entry_points={
         'console_scripts': [
             # Vehile control nodes:
@@ -76,11 +75,6 @@ setup(
             # Other nodes:
             'log = crossing_gui_ros2.log:main',
 
-        # For example:
-        # test = my_python_pkg.my_python_node:main
-        # 'test' is the name of the executable after the script is installed
-        # 'my_python_pkg.my_python_node:main' means execute the main() function
-        # inside of the 'my_python_node.py' file, the node starts here.
         ],
     },
 )

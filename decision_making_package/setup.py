@@ -21,7 +21,6 @@ setup(
     maintainer_email='urxel@student.kit.edu',
     description='Decision making algorithm for pedestrian crossing simulation - urxel master thesis.',
     license='Apache 2.0',
-    tests_require=['pytest'],
     entry_points={
         'console_scripts': [
             'decision_making_node = decision_making_package.decision_making_node:main',

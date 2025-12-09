@@ -16,7 +16,6 @@
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
   <test_depend>ament_pep257</test_depend>
-  <test_depend>python3-pytest</test_depend>
 
   <exec_depend>crossing_gui_ros2_interfaces</exec_depend>
   <exec_depend>decision_making_interface</exec_depend>
