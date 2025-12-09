@@ -167,7 +167,9 @@ class DecisionMakingNode(Node):
             # Something went wrong.
             self.get_logger().error("Invalid PedestrianIntentionStateList length")
 
-    def run_simple_controller_and_publish(self):
+    
+    def simple_controller_and_publish(self):
+            
             
         # Simple P controller to keep the desired velocity.
         if self.Index == 0:
@@ -184,6 +186,8 @@ class DecisionMakingNode(Node):
             Kp = 0.4
             vehicle_input = Kp * (8.0 - self.vehicle.x_speed)
             vehicle_input = max(-6, min(vehicle_input, 1.5)) # acceleration limits
+        else:
+            vehicle_input = 0.0
         
         # Puglish the normal input
         self.ehmi_decision_result_message.vehicle_acceleration_desired = vehicle_input
@@ -191,18 +195,11 @@ class DecisionMakingNode(Node):
 
 
     def timer_callback(self):
-        start_time = time.time()
-        
-        
         # HERE IS THE CONTROLLER:
-        # PTCE Homework:
-        #  - Replace the simple controller by your MPC
-        #  - Create a dedicated python script for that
-        #  - Do not use position control for the MPC: you control the speed with constrains 
-
         self.simple_controller_and_publish()
-        # If you need to check how much time your solver took
-        duration = time.time() - start_time
+        
+
+
 
 def main(args=None):
     rclpy.init(args=args)
