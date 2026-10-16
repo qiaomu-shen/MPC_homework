@@ -70,7 +70,7 @@ cd ~/ros2_ws
 python3 -m venv .venv
 source .venv/bin/activate
 pip install --upgrade pip
-pip install -r requirements.txt
+pip install -r src/practical-tools-for-control-engineers-homework-repo/requirements.txt
 ```
 
 ## Build and source
