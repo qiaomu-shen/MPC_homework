@@ -9,7 +9,6 @@ The framework is built on **ROS 2** and provides:
 - A decision-making node
 
 ## Overview
-
 This repository contains the ROS 2 packages needed to run an interactive simulation of a pedestrian crossing scenario. The simulation is used in lectures to demonstrate:
 
 - Basic ROS 2 node and topic structures  
@@ -18,29 +17,19 @@ This repository contains the ROS 2 packages needed to run an interactive simulat
 
 You are expected to modify the decision-making logic to design and test your own crossing strategy.
 
-
-## Requirements & Tested Configuration
-
+## Setup
+### Requirements Overview
 - Ubuntu 24.04 LTS  
 - ROS 2 Jazzy (binary install)
 - Python ≥ 3.10 (tested with Python 3.12)  
 - Python dependencies: `numpy`, `pygame`, `casadi` — installed in a virtual environment  
 
-## Quick Setup
 ### Install WSL2
 Using this [link](https://learn.microsoft.com/en-us/windows/wsl/install) follow the instructions on how to install WSL on your windows machine. 
 
 ### Install and setup ROS2
-- For more details, please follow the official documentation to install ROS2: [link](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)
+- Follow the official documentation to install ROS2: [link](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)
 - Official tutorials can be found [here](https://docs.ros.org/en/humble/Tutorials.html). These teach the basic concepts of ROS. (For your own understanding)
-```bash
-# Install ROS 2 Jazzy — follow ROS 2 instructions:
-sudo apt update && sudo apt install curl software-properties-common
-sudo add-apt-repository universe
-# Add ROS 2 apt source (see ROS 2 docs)
-sudo apt update
-sudo apt install ros-jazzy-desktop python3-colcon-common-extensions python3-pip
-```
 
 ### Fork you repository on KIT github
 In order to pull the repository from Github, authentification using HTTPS is necessary. Therefore a access token has to be generated:
@@ -70,32 +59,7 @@ cd practical-tools-for-control-engineers-homework-repo
 git status
 ```
 
-### Create local branch to track remote branches
-Follow the instruction on the lecture to create a **git-issue** and a **development realated branch**.
-
-Connect main to remote main:
-```
-git branch -u origin/main main
-```
-Create other with tracking:
-```
-git checkout -t origin/main
-```
-Checkout (change to) work branch
-```
-git checkout test-work-branch
-```
-
-### Configure Git username and password
-Set username and email:
-```
-git config --global user.name "uxxxx"
-```
-```
-git config --global user.email "uxxxx@student.kit.edu"
-```
-
-## Setup Python venv and dependencies
+### Python venv and dependencies
 ```
 cd ~/ros2_ws
 python3 -m venv .venv
@@ -130,7 +94,33 @@ Using "rqt_graph" the connections between the nodes can be seen.
 In the "Pedestrain keyboard control" there are three main functions. **Reset** button to reset the scene. **Start LOG** to start recording of the scene. Afterwards the plot is safed into the workspace (ros2_ws/src/results/documentation/plots/plot_xxx.pdf).
 The six **blue buttons** can be used to simulate different scenarios of the crossing. 
 
-## Structure
+## Git getting started
+### Configure Git username and password
+Set username and email:
+```
+git config --global user.name "uxxxx"
+```
+```
+git config --global user.email "uxxxx@student.kit.edu"
+```
+
+### Create local branch to track remote branches
+Follow the instruction on the lecture to create a **git-issue** and a **development realated branch**.
+
+Connect main to remote main:
+```
+git branch -u origin/main main
+```
+Create other with tracking:
+```
+git checkout -t origin/main
+```
+Checkout (change to) work branch
+```
+git checkout test-work-branch
+```
+
+## Project Structure
 The following graphic shows the structure of the ROS environment. i.e. how the nodes (blue background) are connected and interact with each other. 
 
 <div align="center">
