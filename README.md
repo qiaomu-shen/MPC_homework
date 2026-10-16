@@ -31,6 +31,11 @@ Using this [link](https://learn.microsoft.com/en-us/windows/wsl/install) follow 
 - Follow the official documentation to install ROS2: [link](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)
 - Official tutorials can be found [here](https://docs.ros.org/en/humble/Tutorials.html). These teach the basic concepts of ROS. (For your own understanding)
 
+### Install Python
+```bash
+sudo apt install python3-colcon-common-extensions python3-pip
+```
+
 ### Fork you repository on KIT github
 In order to pull the repository from Github, authentification using HTTPS is necessary. Therefore a access token has to be generated:
 - Log into GitLab using your Kit account
