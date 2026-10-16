@@ -6,3 +6,4 @@ catkin_pkg
 lark
 setuptools
 pyyaml
+matplotlib
