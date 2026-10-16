@@ -31,7 +31,7 @@ You are expected to modify the decision-making logic to design and test your own
 Using this [link](https://learn.microsoft.com/en-us/windows/wsl/install) follow the instructions on how to install WSL on your windows machine. 
 
 ### Install and setup ROS2
-- For more details, please follow the official documentation to install ROS2: [link](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html)
+- For more details, please follow the official documentation to install ROS2: [link](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)
 - Official tutorials can be found [here](https://docs.ros.org/en/humble/Tutorials.html). These teach the basic concepts of ROS. (For your own understanding)
 ```bash
 # Install ROS 2 Jazzy — follow ROS 2 instructions:
