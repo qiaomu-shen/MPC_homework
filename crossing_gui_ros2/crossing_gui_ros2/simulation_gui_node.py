@@ -59,6 +59,10 @@ PURPLE   = (255,   0, 255)
 CYAN     = (  0, 255, 255)
 BLACK    = (  0,   0,   0)
 BACKGROUNDCOLOR = KITGREEN
+BRIGHTBLUE = (0, 50, 255)
+DARKTURQUOISE = (3, 54, 73)
+
+KEYBOARD_WINDOW_HEIGHT = 300
 
 # Speed of the simulation:
 FPS = 100
@@ -159,6 +163,26 @@ class Object(pygame.sprite.Sprite):
         textrect.topleft = (self.rect.bottomright)
         surface.blit(textsurf, textrect)
 
+class Button:
+    def __init__(self, screen, x, y, width, height, color, text, text_color):
+        self.screen = screen
+        self.rect = pygame.Rect(x, y, width, height)
+        self.color = color
+        self.text = text
+        self.text_color = text_color
+
+        self.draw()
+
+    def draw(self):
+        pygame.draw.rect(self.screen, self.color, self.rect)
+        font = pygame.font.Font(None, 36)
+        text = font.render(self.text, True, self.text_color)
+        text_rect = text.get_rect(center=self.rect.center)
+        self.screen.blit(text, text_rect)
+
+    def is_button_clicked(self, current_mouse_pos):
+        return self.rect.collidepoint(current_mouse_pos)
+    
 # ============ MAIN PROGRAM CLASS: ============
 
 class SimulationGuiNode(Node):
@@ -187,11 +211,14 @@ class SimulationGuiNode(Node):
         self.pixel_per_meter = self.get_parameter('pixel_per_meter').value
         self.window_width = self.meter2pixel(self.get_parameter('window_width').value)
         self.window_height = self.meter2pixel(self.get_parameter('window_height').value)
-        self.size = ( self.window_width, self.window_height)
+        self.size = ( self.window_width, self.window_height + KEYBOARD_WINDOW_HEIGHT)
 
         # Initialize pygame:
         pygame.init()
         self.display_surface = pygame.display.set_mode(self.size)
+        ui_rect = pygame.Rect(0, self.window_height, self.window_width, KEYBOARD_WINDOW_HEIGHT)
+        pygame.draw.rect(self.display_surface, WHITE, ui_rect)
+        self.ui_surface = self.display_surface.subsurface(ui_rect)
         pygame.display.set_caption('Pedestrian Crossing Simulation')
         pygame.display.set_icon(pygame.image.load(os.path.join(IMGSFOLDER, "gui_icon.png")))
 
@@ -310,6 +337,7 @@ class SimulationGuiNode(Node):
                         self.running = False
 
             self.draw_everything() # later I should separate the static and the dynamically changing things.
+            self.draw_keyboard_ui()
 
             pygame.display.flip()
 
@@ -453,6 +481,7 @@ class SimulationGuiNode(Node):
 
         def draw_vehicleacceleration():
             self.all_objects.draw(self.display_surface)
+
             
         # The order is important!
         draw_background()
@@ -466,6 +495,174 @@ class SimulationGuiNode(Node):
         draw_vehicleacceleration()
 
 
+    def create_keyboard_text(self, text, color, bgcolor, top, left):
+        # Create the Surface and Rect objects for some text:
+        textsurf = FONT.render(text, True, color, bgcolor)
+        textrect = textsurf.get_rect()
+        textrect.topleft = (top, left)
+        return (textsurf, textrect)
+    
+    def draw_keyboard_ui(self):
+        # Set background color:
+        self.ui_surface.fill(WHITE)
+        # Draw some informations on the window:
+        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
+            "UP: increment speed", TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, 10
+        )
+        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
+        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
+            "DOWN: decrement speed",
+            TEXTCOLOR,
+            TEXTBACKGROUNDCOLOR,
+            10,
+            TEXT_RECT.bottom,
+        )
+        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
+        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
+            "1: 1.0 [m/s]", TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, TEXT_RECT.bottom
+        )
+        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
+        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
+            "2: 1.5 [m/s]", TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, TEXT_RECT.bottom
+        )
+        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
+        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
+            "3: 2.0 [m/s]", TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, TEXT_RECT.bottom
+        )
+        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
+        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
+            "SPACE: 0 [m/s]", TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, TEXT_RECT.bottom
+        )
+        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
+        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
+            "q: 0.0 intention value",
+            TEXTCOLOR,
+            TEXTBACKGROUNDCOLOR,
+            10,
+            TEXT_RECT.bottom,
+        )
+        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
+        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
+            "w: 0.5 intention value",
+            TEXTCOLOR,
+            TEXTBACKGROUNDCOLOR,
+            10,
+            TEXT_RECT.bottom,
+        )
+        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
+        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
+            "e: 1.0 intention value",
+            TEXTCOLOR,
+            TEXTBACKGROUNDCOLOR,
+            10,
+            TEXT_RECT.bottom,
+        )
+        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
+
+        # Create the buttons:
+        self.reset_button = Button(
+            self.ui_surface, 500 - 200, 10, 80, 40, RED, "RESET", WHITE
+        )
+
+        self.pedmotion_1_button = Button(
+            self.ui_surface, 500 - 200, 55, 80, 40, BRIGHTBLUE, "1", WHITE
+        )
+        self.pedmotion_2_button = Button(
+            self.ui_surface, 500 - 200, 100, 80, 40, BRIGHTBLUE, "2", WHITE
+        )
+        self.pedmotion_3_button = Button(
+            self.ui_surface, 500 - 200, 145, 80, 40, BRIGHTBLUE, "3", WHITE
+        )
+        self.pedmotion_4_button = Button(
+            self.ui_surface, 500 - 200, 190, 80, 40, BRIGHTBLUE, "4", WHITE
+        )
+        self.pedmotion_5_button = Button(
+            self.ui_surface, 500 - 200, 235, 80, 40, BRIGHTBLUE, "5", WHITE
+        )
+        self.pedmotion_6_button = Button(
+            self.ui_surface, 500 - 200, 280, 80, 40, BRIGHTBLUE, "6", WHITE
+        )
+
+        self.start_log = Button(
+            self.ui_surface, 500 - 100, 10, 140, 40, GREEN, "LOG", WHITE
+        )
+
+    def reset_button_callback(self):
+        pass
+
+    def pedmotion_1_button_callback(self):
+        pass
+
+    def pedmotion_2_button_callback(self):
+        pass
+
+    def pedmotion_3_button_callback(self):
+        pass
+
+    def pedmotion_4_button_callback(self):
+        pass
+
+    def pedmotion_5_button_callback(self):
+        pass
+
+    def pedmotion_6_button_callback(self):
+        pass
+
+    def start_log_callback(self):
+        pass
+
+    def on_event(self):    
+        # Handling mouse events:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pass
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if self.reset_button.is_button_clicked(event.pos):
+                    self.reset_button_callback()
+                elif self.start_log.is_button_clicked(event.pos):
+                    self.start_log_callback()
+                else:
+                    for i, button in enumerate(
+                        [
+                            self.pedmotion_1_button,
+                            self.pedmotion_2_button,
+                            self.pedmotion_3_button,
+                            self.pedmotion_4_button,
+                            self.pedmotion_5_button,
+                            self.pedmotion_6_button,
+                        ]
+                    ):
+                        if button.is_button_clicked(event.pos):
+                            self.reset_button_callback()
+                            self.start_log_callback()
+
+        # Load information about all keys:
+        keys = pygame.key.get_pressed()
+
+        # Pressed key events:
+        if keys[pygame.K_UP] and not keys[pygame.K_DOWN]:
+            pass
+        elif keys[pygame.K_DOWN] and not keys[pygame.K_UP]:
+            pass
+        elif keys[pygame.K_ESCAPE]:
+            pass
+        elif keys[pygame.K_1]:
+            pass
+        elif keys[pygame.K_2]:
+            pass
+        elif keys[pygame.K_3]:
+            pass
+        elif keys[pygame.K_SPACE]:
+            pass
+        elif keys[pygame.K_q]:
+            pass
+        elif keys[pygame.K_w]:
+            pass
+        elif keys[pygame.K_e]:
+            pass
+
+        return None
+    
 
 def main(args=None):
     rclpy.init(args=args)
