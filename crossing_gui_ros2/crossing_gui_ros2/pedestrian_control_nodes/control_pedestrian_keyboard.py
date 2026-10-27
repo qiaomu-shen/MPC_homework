@@ -52,6 +52,7 @@ from std_srvs.srv import Empty
 
 # ROS2 message and service definitions:
 from crossing_gui_ros2_interfaces.msg import PedestrianSpeedInputMsg, SimulationOutput
+from std_msgs.msg import String
 
 # ================= Constants: =================
 # Size of the speedchange on button push:
@@ -144,6 +145,7 @@ class PedestrianControlNode(Node):
             10,
             callback_group=self.callback_group1,
         )
+        self.subscriber_button_events = self.create_subscription(String, 'keyboard/button_pressed', self.button_event, 10)
 
         # Service client:
         self.callback_group = ReentrantCallbackGroup()
@@ -174,111 +176,6 @@ class PedestrianControlNode(Node):
         # Create pedestrian input message
         self.pedestrian_speed_input_message = PedestrianSpeedInputMsg()
 
-        # ========== Initialize PYGAME things: ==========
-        pygame.init()
-        # os.environ['SDL_VIDEO_WINDOW_POS'] = "%d,%d" % (100,0)
-        # set window position, but if used, it allways appears on primary display
-        self.display_surf = pygame.display.set_mode(
-            size=(600, 300),
-            flags=pygame.SHOWN,
-            # depth=0, # not recommended to pass this argument
-            # display=2, # set on which monitor the window should appear
-            # vsync=0 # no idea
-        )
-        pygame.display.set_caption("Pedestrian keyboard control")
-        pygame.display.set_icon(
-            pygame.image.load(
-                os.path.join(IMGSFOLDER, "pedestrian_keyboard_control_icon.png")
-            )
-        )
-        self.basicfont = pygame.font.Font(
-            os.path.join(FONTSDIR, FONTNAME), BASICFONTSIZE
-        )
-
-        # Set background color:
-        self.display_surf.fill(WHITE)
-        # Draw some informations on the window:
-        TEXT_SURF, TEXT_RECT = self.maketext(
-            "UP: increment speed", TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, 10
-        )
-        self.display_surf.blit(TEXT_SURF, TEXT_RECT)
-        TEXT_SURF, TEXT_RECT = self.maketext(
-            "DOWN: decrement speed",
-            TEXTCOLOR,
-            TEXTBACKGROUNDCOLOR,
-            10,
-            TEXT_RECT.bottom,
-        )
-        self.display_surf.blit(TEXT_SURF, TEXT_RECT)
-        TEXT_SURF, TEXT_RECT = self.maketext(
-            "1: 1.0 [m/s]", TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, TEXT_RECT.bottom
-        )
-        self.display_surf.blit(TEXT_SURF, TEXT_RECT)
-        TEXT_SURF, TEXT_RECT = self.maketext(
-            "2: 1.5 [m/s]", TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, TEXT_RECT.bottom
-        )
-        self.display_surf.blit(TEXT_SURF, TEXT_RECT)
-        TEXT_SURF, TEXT_RECT = self.maketext(
-            "3: 2.0 [m/s]", TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, TEXT_RECT.bottom
-        )
-        self.display_surf.blit(TEXT_SURF, TEXT_RECT)
-        TEXT_SURF, TEXT_RECT = self.maketext(
-            "SPACE: 0 [m/s]", TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, TEXT_RECT.bottom
-        )
-        self.display_surf.blit(TEXT_SURF, TEXT_RECT)
-        TEXT_SURF, TEXT_RECT = self.maketext(
-            "q: 0.0 intention value",
-            TEXTCOLOR,
-            TEXTBACKGROUNDCOLOR,
-            10,
-            TEXT_RECT.bottom,
-        )
-        self.display_surf.blit(TEXT_SURF, TEXT_RECT)
-        TEXT_SURF, TEXT_RECT = self.maketext(
-            "w: 0.5 intention value",
-            TEXTCOLOR,
-            TEXTBACKGROUNDCOLOR,
-            10,
-            TEXT_RECT.bottom,
-        )
-        self.display_surf.blit(TEXT_SURF, TEXT_RECT)
-        TEXT_SURF, TEXT_RECT = self.maketext(
-            "e: 1.0 intention value",
-            TEXTCOLOR,
-            TEXTBACKGROUNDCOLOR,
-            10,
-            TEXT_RECT.bottom,
-        )
-        self.display_surf.blit(TEXT_SURF, TEXT_RECT)
-
-        # Create the buttons:
-        self.reset_button = Button(
-            self.display_surf, 500 - 200, 10, 80, 40, RED, "RESET", WHITE
-        )
-
-        self.pedmotion_1_button = Button(
-            self.display_surf, 500 - 200, 55, 80, 40, BRIGHTBLUE, "1", WHITE
-        )
-        self.pedmotion_2_button = Button(
-            self.display_surf, 500 - 200, 100, 80, 40, BRIGHTBLUE, "2", WHITE
-        )
-        self.pedmotion_3_button = Button(
-            self.display_surf, 500 - 200, 145, 80, 40, BRIGHTBLUE, "3", WHITE
-        )
-        self.pedmotion_4_button = Button(
-            self.display_surf, 500 - 200, 190, 80, 40, BRIGHTBLUE, "4", WHITE
-        )
-        self.pedmotion_5_button = Button(
-            self.display_surf, 500 - 200, 235, 80, 40, BRIGHTBLUE, "5", WHITE
-        )
-        self.pedmotion_6_button = Button(
-            self.display_surf, 500 - 200, 280, 80, 40, BRIGHTBLUE, "6", WHITE
-        )
-
-        self.start_log = Button(
-            self.display_surf, 500 - 100, 10, 140, 40, GREEN, "LOG", WHITE
-        )
-
         self.szenario_in_progress = False
         self.szenario_id = 0
 
@@ -298,8 +195,6 @@ class PedestrianControlNode(Node):
 
         self.szenario_start_time = time.time()
         self.szenario_last_one_second = self.szenario_start_time
-
-        pygame.display.flip()
 
         # END OF INIT
 
@@ -504,6 +399,10 @@ class PedestrianControlNode(Node):
 
         event.wait()
 
+    def button_event(self, msg):
+        button = msg.data
+        self.get_logger().info("Event received: " + button)
+
     def on_event(self):
         """Event handling.
 
@@ -519,31 +418,31 @@ class PedestrianControlNode(Node):
         deltaspeed = self.deltaspeed
 
         # Handling mouse events:
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                self.running_flag = False
-            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                if self.reset_button.is_button_clicked(event.pos):
-                    self.reset_button_callback()
-                elif self.start_log.is_button_clicked(event.pos):
-                    self.start_log_callback()
-                else:
-                    for i, button in enumerate(
-                        [
-                            self.pedmotion_1_button,
-                            self.pedmotion_2_button,
-                            self.pedmotion_3_button,
-                            self.pedmotion_4_button,
-                            self.pedmotion_5_button,
-                            self.pedmotion_6_button,
-                        ]
-                    ):
-                        if button.is_button_clicked(event.pos):
-                            self.reset_button_callback()
-                            self.start_log_callback()
-                            self.szenario_in_progress = True
-                            self.szenario_id = i + 1
-                            self.szenario_start_time = time.time()
+        # for event in pygame.event.get():
+        #     if event.type == pygame.QUIT:
+        #         self.running_flag = False
+        #     elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+        #         if self.reset_button.is_button_clicked(event.pos):
+        #             self.reset_button_callback()
+        #         elif self.start_log.is_button_clicked(event.pos):
+        #             self.start_log_callback()
+        #         else:
+        #             for i, button in enumerate(
+        #                 [
+        #                     self.pedmotion_1_button,
+        #                     self.pedmotion_2_button,
+        #                     self.pedmotion_3_button,
+        #                     self.pedmotion_4_button,
+        #                     self.pedmotion_5_button,
+        #                     self.pedmotion_6_button,
+        #                 ]
+        #             ):
+        #                 if button.is_button_clicked(event.pos):
+        #                     self.reset_button_callback()
+        #                     self.start_log_callback()
+        #                     self.szenario_in_progress = True
+        #                     self.szenario_id = i + 1
+        #                     self.szenario_start_time = time.time()
 
         # Load information about all keys:
         keys = pygame.key.get_pressed()
@@ -572,13 +471,6 @@ class PedestrianControlNode(Node):
             self.pedestrian.intention = 1.0
 
         return None
-
-    def maketext(self, text, color, bgcolor, top, left):
-        # Create the Surface and Rect objects for some text:
-        textsurf = self.basicfont.render(text, True, color, bgcolor)
-        textrect = textsurf.get_rect()
-        textrect.topleft = (top, left)
-        return (textsurf, textrect)
 
     def callback_simulation_output(self, msg: SimulationOutput) -> None:
         """Callback function for the 'simulation/output' subscriber."""
@@ -642,14 +534,7 @@ class PedestrianControlNode(Node):
                         self.szenario_id = 0
                         self.start_log_callback()
 
-            self.on_event()
             self.publish_pedestrian_input()
-
-            # since i only modify the log button, lets update it only:
-            self.start_log.text = "START LOG" if not self.log_is_running else "STOP LOG"
-            self.start_log.draw()
-
-            pygame.display.update()
 
             # END OF UNTIL THE NODE IS RUNNING
         else:

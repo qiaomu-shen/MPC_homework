@@ -36,7 +36,7 @@ from rclpy.node import Node
 # Import ROS2 message definitions:
 from crossing_gui_ros2_interfaces.msg import SimulationOutput
 from crossing_gui_ros2_interfaces.msg import Log
-
+from std_msgs.msg import String
 
 # Import ROS2 service definitions:
 from crossing_gui_ros2_interfaces.srv import GetGuiParam
@@ -180,7 +180,7 @@ class Button:
         text_rect = text.get_rect(center=self.rect.center)
         self.screen.blit(text, text_rect)
 
-    def is_button_clicked(self, current_mouse_pos):
+    def is_controller_button_clicked(self, current_mouse_pos):
         return self.rect.collidepoint(current_mouse_pos)
     
 # ============ MAIN PROGRAM CLASS: ============
@@ -195,6 +195,7 @@ class SimulationGuiNode(Node):
     def __init__(self):
         super().__init__('simulation_gui_node')
         self.running = True
+        self.log_running = False
 
         # Create parameters:
         parameter_declarator = create_parameters.DeclareSimulationParameters(self.declare_parameter, self.get_parameter)
@@ -216,6 +217,8 @@ class SimulationGuiNode(Node):
         # Initialize pygame:
         pygame.init()
         self.display_surface = pygame.display.set_mode(self.size)
+        simulation_rect = pygame.Rect(0, 0, self.window_width, self.window_height)
+        self.sim_surface = self.display_surface.subsurface(simulation_rect)
         ui_rect = pygame.Rect(0, self.window_height, self.window_width, KEYBOARD_WINDOW_HEIGHT)
         pygame.draw.rect(self.display_surface, WHITE, ui_rect)
         self.ui_surface = self.display_surface.subsurface(ui_rect)
@@ -228,6 +231,7 @@ class SimulationGuiNode(Node):
 
         # Publishers:
         self.publisher_log = self.create_publisher(Log, 'simulation/output/log', 10)
+        self.publisher_keyboard = self.create_publisher(String, 'keyboard/button_pressed', 10)
 
         # Service clients:
         self.service_server_getguiparam = self.create_service(srv_type=GetGuiParam, srv_name="/gui/get_gui_param", callback=self.service_callback_getguiparam)
@@ -267,6 +271,8 @@ class SimulationGuiNode(Node):
         self.system_predicted_states = []
 
         self.system_predicted_states_drawn = []
+
+        self.draw_keyboard_ui()
 
     def meter2pixel(self, meter):
         return meter*self.pixel_per_meter
@@ -329,15 +335,9 @@ class SimulationGuiNode(Node):
                 None
             """
 
-            for event in pygame.event.get():
-                if event.type == pygame.QUIT:
-                    self.running = False
-                elif event.type == pygame.KEYUP:
-                    if event.key == pygame.K_ESCAPE:
-                        self.running = False
-
             self.draw_everything() # later I should separate the static and the dynamically changing things.
-            self.draw_keyboard_ui()
+
+            self.on_event()
 
             pygame.display.flip()
 
@@ -345,15 +345,22 @@ class SimulationGuiNode(Node):
                 self.get_logger().info("Shutdown")
                 pygame.quit()
                 sys.exit()
+            else:
+                self.start_log.text = "START LOG" if not self.log_running else "STOP LOG"
+                self.start_log.draw()
 
+    def publish_button_event(self, button):
+        msg = String()
+        msg.data = button
+        self.publisher_keyboard.publish(msg)
 
     def draw_everything(self):
 
         def draw_background():
-            self.display_surface.fill(BACKGROUNDCOLOR)
+            self.sim_surface.fill(BACKGROUNDCOLOR)
 
         def draw_road():
-            pygame.draw.rect(self.display_surface, self.road_color, self.road_rect)
+            pygame.draw.rect(self.sim_surface, self.road_color, self.road_rect)
 
         def draw_pawement():
             pawement_color = GRAY
@@ -361,10 +368,10 @@ class SimulationGuiNode(Node):
             pawement_rect.width = self.road_rect.width
             pawement_rect.height = self.meter2pixel(1.5)
             pawement_rect.centery = self.road_rect.bottom + pawement_rect.height / 2
-            pygame.draw.rect(self.display_surface, pawement_color, pawement_rect)
+            pygame.draw.rect(self.sim_surface, pawement_color, pawement_rect)
 
             pawement_rect.centery = self.road_rect.top - pawement_rect.height / 2
-            pygame.draw.rect(self.display_surface, pawement_color, pawement_rect)
+            pygame.draw.rect(self.sim_surface, pawement_color, pawement_rect)
 
         def draw_grid():
             # Draw 10 meter grid:
@@ -382,37 +389,37 @@ class SimulationGuiNode(Node):
 
             # Draw vertical grid lines
             # Draw line at pedestrian_crossing_x position
-            pygame.draw.line(self.display_surface, grid_color, (crossing_x, 0), (crossing_x, self.window_height))
+            pygame.draw.line(self.sim_surface, grid_color, (crossing_x, 0), (crossing_x, self.window_height))
 
             # Draw lines every 10 meters to the left of pedestrian_crossing_x
             for i in range(1, int(crossing_x / grid_size) + 1):
                 x = crossing_x - i * grid_size
-                pygame.draw.line(self.display_surface, grid_color, (x, 0), (x, self.window_height))
+                pygame.draw.line(self.sim_surface, grid_color, (x, 0), (x, self.window_height))
 
             # Draw lines every 10 meters to the right of pedestrian_crossing_x
             for i in range(1, int((self.window_width - crossing_x) / grid_size) + 1):
                 x = crossing_x + i * grid_size
-                pygame.draw.line(self.display_surface, grid_color, (x, 0), (x, self.window_height))
+                pygame.draw.line(self.sim_surface, grid_color, (x, 0), (x, self.window_height))
 
             # Draw horizontal grid lines
             # Draw line at road_y position
-            pygame.draw.line(self.display_surface, grid_color, (0, crossing_y), (self.window_width, crossing_y))
+            pygame.draw.line(self.sim_surface, grid_color, (0, crossing_y), (self.window_width, crossing_y))
 
             # Draw lines every 10 meters above road_y
             for i in range(1, int(crossing_y / grid_size) + 1):
                 y = crossing_y - i * grid_size
-                pygame.draw.line(self.display_surface, grid_color, (0, y), (self.window_width, y))
+                pygame.draw.line(self.sim_surface, grid_color, (0, y), (self.window_width, y))
 
             # Draw lines every 10 meters below road_y
             for i in range(1, int((self.window_height - crossing_y) / grid_size) + 1):
                 y = crossing_y + i * grid_size
-                pygame.draw.line(self.display_surface, grid_color, (0, y), (self.window_width, y))
+                pygame.draw.line(self.sim_surface, grid_color, (0, y), (self.window_width, y))
 
         def draw_circle():
             crossing_radius = 5
             crossing_x = int(self.meter2pixel(self.get_parameter('pedestrian_crossing_x').value))
             crossing_y = int(self.meter2pixel(self.get_parameter('road_y').value))
-            pygame.draw.circle(self.display_surface, (255, 0, 0), (crossing_x, crossing_y), crossing_radius)
+            pygame.draw.circle(self.sim_surface, (255, 0, 0), (crossing_x, crossing_y), crossing_radius)
 
         def draw_stateinfo():
             # Draw vehicle information on the bottom of the screen:
@@ -430,11 +437,11 @@ class SimulationGuiNode(Node):
                 textposition = textsurf.get_rect()
                 textheight = textposition.height
                 textposition.topleft = (10, self.window_height - 10 - row_count*textheight + i*textheight)
-                self.display_surface.blit(textsurf, textposition)
+                self.sim_surface.blit(textsurf, textposition)
 
 
         def draw_vertical_distance(): # currently not used
-            pygame.draw.line(self.display_surface, BLACK, (self.meter2pixel(self.pedestrian.getx()), self.meter2pixel(self.pedestrian.gety())),
+            pygame.draw.line(self.sim_surface, BLACK, (self.meter2pixel(self.pedestrian.getx()), self.meter2pixel(self.pedestrian.gety())),
                                 (self.meter2pixel(self.pedestrian.getx()),self.meter2pixel(self.vehicle.gety())), 3)
             vdist = (self.pedestrian.gety() - self.vehicle.gety())
             vdist = abs(vdist)
@@ -442,10 +449,10 @@ class SimulationGuiNode(Node):
             textrect = textsurf.get_rect()
             textrect.midleft = (self.meter2pixel(self.pedestrian.getx()),
                                 self.meter2pixel(self.vehicle.gety() + (self.pedestrian.gety() - self.vehicle.gety())/2))
-            self.display_surface.blit(textsurf, textrect)
+            self.sim_surface.blit(textsurf, textrect)
 
         def draw_horizontal_distance(): # currently not used
-            pygame.draw.line(self.display_surface, BLACK, (self.meter2pixel(self.vehicle.getx()), self.meter2pixel(self.vehicle.gety())),
+            pygame.draw.line(self.sim_surface, BLACK, (self.meter2pixel(self.vehicle.getx()), self.meter2pixel(self.vehicle.gety())),
                                 (self.meter2pixel(self.pedestrian.getx()),self.meter2pixel(self.vehicle.gety())), 3)
             hdist = (self.vehicle.getx() - self.pedestrian.getx())
             hdist = abs(hdist)
@@ -453,10 +460,10 @@ class SimulationGuiNode(Node):
             textrect = textsurf.get_rect()
             textrect.midbottom = (self.meter2pixel(self.vehicle.getx() + (self.pedestrian.getx() - self.vehicle.getx())/2),
                                 self.meter2pixel(self.vehicle.gety()))
-            self.display_surface.blit(textsurf, textrect)
+            self.sim_surface.blit(textsurf, textrect)
 
         def draw_absolute_distance(): # currently not used
-            pygame.draw.line(self.display_surface, BLACK, (self.meter2pixel(self.pedestrian.getx()), self.meter2pixel(self.pedestrian.gety())),
+            pygame.draw.line(self.sim_surface, BLACK, (self.meter2pixel(self.pedestrian.getx()), self.meter2pixel(self.pedestrian.gety())),
                             (self.meter2pixel(self.vehicle.getx()),self.meter2pixel(self.vehicle.gety())), 3)
             adist = math.sqrt((self.pedestrian.getx() - self.vehicle.getx())**2 +
                                 (self.pedestrian.gety() - self.vehicle.gety())**2)
@@ -464,23 +471,23 @@ class SimulationGuiNode(Node):
             textrect = textsurf.get_rect()
             textrect.midtop = ((self.meter2pixel(self.pedestrian.getx()) + self.meter2pixel(self.vehicle.getx()))/2,
                             (self.meter2pixel(self.pedestrian.gety()) + self.meter2pixel(self.vehicle.gety()))/2)
-            self.display_surface.blit(textsurf, textrect)
+            self.sim_surface.blit(textsurf, textrect)
 
         def draw_personalspaces():
-            pygame.draw.circle(self.display_surface, BLACK, (self.meter2pixel(self.pedestrian.getx()), self.meter2pixel(self.pedestrian.gety())), self.meter2pixel(self.get_parameter("pedestrian_personal_space_radius").value), 1)
-            # pygame.draw.circle(self.display_surface, BLACK, (self.meter2pixel(self.vehicle.getx()), self.meter2pixel(self.vehicle.gety())), self.meter2pixel(self.get_parameter("vehicle_collision_radius").value), 1)
-            pygame.draw.circle(self.display_surface, RED, (self.meter2pixel(self.vehicle.getx()), self.meter2pixel(self.vehicle.gety())), self.meter2pixel(1.5), 1)
-            pygame.draw.circle(self.display_surface, RED, (self.meter2pixel(self.vehicle.getx()-1.5), self.meter2pixel(self.vehicle.gety())), self.meter2pixel(1.5), 1)
-            pygame.draw.circle(self.display_surface, RED, (self.meter2pixel(self.vehicle.getx()+1.5), self.meter2pixel(self.vehicle.gety())), self.meter2pixel(1.5), 1)
+            pygame.draw.circle(self.sim_surface, BLACK, (self.meter2pixel(self.pedestrian.getx()), self.meter2pixel(self.pedestrian.gety())), self.meter2pixel(self.get_parameter("pedestrian_personal_space_radius").value), 1)
+            # pygame.draw.circle(self.sim_surface, BLACK, (self.meter2pixel(self.vehicle.getx()), self.meter2pixel(self.vehicle.gety())), self.meter2pixel(self.get_parameter("vehicle_collision_radius").value), 1)
+            pygame.draw.circle(self.sim_surface, RED, (self.meter2pixel(self.vehicle.getx()), self.meter2pixel(self.vehicle.gety())), self.meter2pixel(1.5), 1)
+            pygame.draw.circle(self.sim_surface, RED, (self.meter2pixel(self.vehicle.getx()-1.5), self.meter2pixel(self.vehicle.gety())), self.meter2pixel(1.5), 1)
+            pygame.draw.circle(self.sim_surface, RED, (self.meter2pixel(self.vehicle.getx()+1.5), self.meter2pixel(self.vehicle.gety())), self.meter2pixel(1.5), 1)
 
 
 
         def draw_intention_and_displaymessage():
-            self.pedestrian.draw_intention(self.display_surface)
-            self.vehicle.draw_displaymessage(self.display_surface)
+            self.pedestrian.draw_intention(self.sim_surface)
+            self.vehicle.draw_displaymessage(self.sim_surface)
 
         def draw_vehicleacceleration():
-            self.all_objects.draw(self.display_surface)
+            self.all_objects.draw(self.sim_surface)
 
             
         # The order is important!
@@ -588,38 +595,28 @@ class SimulationGuiNode(Node):
         )
 
     def reset_button_callback(self):
-        pass
+        self.publish_button_event("reset")
 
-    def pedmotion_1_button_callback(self):
-        pass
-
-    def pedmotion_2_button_callback(self):
-        pass
-
-    def pedmotion_3_button_callback(self):
-        pass
-
-    def pedmotion_4_button_callback(self):
-        pass
-
-    def pedmotion_5_button_callback(self):
-        pass
-
-    def pedmotion_6_button_callback(self):
-        pass
+    def pedmotion_button_callback(self, id):
+        self.publish_button_event("pedmotion_" + id)
 
     def start_log_callback(self):
-        pass
+        self.publish_button_event("log")
+        self.log_running = not self.log_running
 
     def on_event(self):    
         # Handling mouse events:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                pass
+                self.running = False
+            elif event.type == pygame.KEYUP:
+                if event.key == pygame.K_ESCAPE:
+                    self.running = False
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                if self.reset_button.is_button_clicked(event.pos):
+                ui_pos = (event.pos[0], event.pos[1] - self.window_height)
+                if self.reset_button.is_controller_button_clicked(ui_pos):
                     self.reset_button_callback()
-                elif self.start_log.is_button_clicked(event.pos):
+                elif self.start_log.is_controller_button_clicked(ui_pos):
                     self.start_log_callback()
                 else:
                     for i, button in enumerate(
@@ -632,34 +629,33 @@ class SimulationGuiNode(Node):
                             self.pedmotion_6_button,
                         ]
                     ):
-                        if button.is_button_clicked(event.pos):
-                            self.reset_button_callback()
-                            self.start_log_callback()
+                        if button.is_controller_button_clicked(ui_pos):
+                            self.pedmotion_button_callback(str(i+1))
 
         # Load information about all keys:
         keys = pygame.key.get_pressed()
 
         # Pressed key events:
         if keys[pygame.K_UP] and not keys[pygame.K_DOWN]:
-            pass
+            self.publish_button_event("up")
         elif keys[pygame.K_DOWN] and not keys[pygame.K_UP]:
-            pass
+            self.publish_button_event("down")
         elif keys[pygame.K_ESCAPE]:
-            pass
+            self.publish_button_event("escape")
         elif keys[pygame.K_1]:
-            pass
+            self.publish_button_event("1")
         elif keys[pygame.K_2]:
-            pass
+            self.publish_button_event("2")
         elif keys[pygame.K_3]:
-            pass
+            self.publish_button_event("3")
         elif keys[pygame.K_SPACE]:
-            pass
+            self.publish_button_event("space")
         elif keys[pygame.K_q]:
-            pass
+            self.publish_button_event("q")
         elif keys[pygame.K_w]:
-            pass
+            self.publish_button_event("w")
         elif keys[pygame.K_e]:
-            pass
+            self.publish_button_event("e")
 
         return None
     
