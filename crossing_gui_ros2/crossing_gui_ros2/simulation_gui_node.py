@@ -11,11 +11,6 @@
 
 """
 
-# ============ SETUP: ============
-
-# Do you want to generate matlab log-files?
-LOG = False
-
 # ============ IMPORTS: ============
 # Import modules:
 import sys
@@ -71,7 +66,6 @@ IMGSFOLDER = os.path.join(SCRIPTFOLDER, 'imgs')
 FONTSFOLDER = os.path.join(SCRIPTFOLDER, 'fonts')
 
 # Text constants:
-FONTNAME = 'freesansbold.ttf'
 FONTNAME = 'AzeretMono-Medium.ttf'
 TEXTCOLOR = BLACK
 BASICFONTSIZE = 20
@@ -167,12 +161,6 @@ class Object(pygame.sprite.Sprite):
         return scaled_image
 
     # Draw text next to the object:
-    def draw_displaymessage_and_intention(self, surface):
-        textsurf = FONT.render(self.displaymessage +  str(self.intention), True, TEXTCOLOR, TEXTBACKGROUNDCOLOR)
-        textrect = textsurf.get_rect()
-        textrect.topleft = (self.rect.bottomright)
-        surface.blit(textsurf, textrect)
-
     def draw_displaymessage(self, surface):
         textsurf = FONT.render("Display: " + self.displaymessage, True, TEXTCOLOR, TEXTBACKGROUNDCOLOR)
         textrect = textsurf.get_rect()
@@ -232,7 +220,7 @@ class SimulationGuiNode(Node):
         self.getlogger_enable_gui = self.get_parameter('getlogger_enable_gui').value
 
         # Initialize fps:
-        timer_period = 1/100 # seconds
+        timer_period = 1 / FPS
         self.timer = self.create_timer(timer_period, self.timer_callback)
 
         # Initialize window:
@@ -297,18 +285,11 @@ class SimulationGuiNode(Node):
         self.road_rect.centery = self.meter2pixel(self.get_parameter('road_y').value)
         self.road_rect.left = 0
 
-        self.system_predicted_states = []
-
-        self.system_predicted_states_drawn = []
-
         self.draw_simulation_background(self.sim_background)
         self.draw_keyboard_ui()
 
     def meter2pixel(self, meter):
         return meter*self.pixel_per_meter
-
-    def pixel2meter(self, pixel):
-        return pixel/self.pixel_per_meter
 
     def callback_simulation_output(self, msg: SimulationOutput) -> None:
         """
