@@ -91,6 +91,17 @@ KEYS_TO_PUBLISH = {
     pygame.K_w,
     pygame.K_e,
 }
+KEYBOARD_INSTRUCTIONS = (
+    "UP: increment speed",
+    "DOWN: decrement speed",
+    "1: 1.0 [m/s]",
+    "2: 1.5 [m/s]",
+    "3: 2.0 [m/s]",
+    "SPACE: 0 [m/s]",
+    "q: 0.0 intention value",
+    "w: 0.5 intention value",
+    "e: 1.0 intention value",
+)
 
 # ============ SPRITE OBJECTS: ============
 class Object(pygame.sprite.Sprite):
@@ -522,83 +533,32 @@ class SimulationGuiNode(Node):
     def draw_keyboard_ui(self):
         # Set background color:
         self.ui_surface.fill(WHITE)
-        # Draw some informations on the window:
-        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
-            "UP: increment speed", TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, 10
-        )
-        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
-        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
-            "DOWN: decrement speed",
-            TEXTCOLOR,
-            TEXTBACKGROUNDCOLOR,
-            10,
-            TEXT_RECT.bottom,
-        )
-        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
-        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
-            "1: 1.0 [m/s]", TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, TEXT_RECT.bottom
-        )
-        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
-        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
-            "2: 1.5 [m/s]", TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, TEXT_RECT.bottom
-        )
-        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
-        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
-            "3: 2.0 [m/s]", TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, TEXT_RECT.bottom
-        )
-        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
-        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
-            "SPACE: 0 [m/s]", TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, TEXT_RECT.bottom
-        )
-        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
-        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
-            "q: 0.0 intention value",
-            TEXTCOLOR,
-            TEXTBACKGROUNDCOLOR,
-            10,
-            TEXT_RECT.bottom,
-        )
-        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
-        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
-            "w: 0.5 intention value",
-            TEXTCOLOR,
-            TEXTBACKGROUNDCOLOR,
-            10,
-            TEXT_RECT.bottom,
-        )
-        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
-        TEXT_SURF, TEXT_RECT = self.create_keyboard_text(
-            "e: 1.0 intention value",
-            TEXTCOLOR,
-            TEXTBACKGROUNDCOLOR,
-            10,
-            TEXT_RECT.bottom,
-        )
-        self.ui_surface.blit(TEXT_SURF, TEXT_RECT)
+        text_y = 10
+        for instruction in KEYBOARD_INSTRUCTIONS:
+            text_surface, text_rect = self.create_keyboard_text(
+                instruction, TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, text_y
+            )
+            self.ui_surface.blit(text_surface, text_rect)
+            text_y = text_rect.bottom
 
         # Create the buttons:
         self.reset_button = Button(
             self.ui_surface, 500 - 200, 10, 80, 40, RED, "RESET", WHITE
         )
 
-        self.pedmotion_1_button = Button(
-            self.ui_surface, 500 - 200, 55, 80, 40, BRIGHTBLUE, "1", WHITE
-        )
-        self.pedmotion_2_button = Button(
-            self.ui_surface, 500 - 200, 100, 80, 40, BRIGHTBLUE, "2", WHITE
-        )
-        self.pedmotion_3_button = Button(
-            self.ui_surface, 500 - 200, 145, 80, 40, BRIGHTBLUE, "3", WHITE
-        )
-        self.pedmotion_4_button = Button(
-            self.ui_surface, 500 - 200, 190, 80, 40, BRIGHTBLUE, "4", WHITE
-        )
-        self.pedmotion_5_button = Button(
-            self.ui_surface, 500 - 200, 235, 80, 40, BRIGHTBLUE, "5", WHITE
-        )
-        self.pedmotion_6_button = Button(
-            self.ui_surface, 500 - 200, 280, 80, 40, BRIGHTBLUE, "6", WHITE
-        )
+        self.pedmotion_buttons = [
+            Button(
+                self.ui_surface,
+                500 - 200,
+                10 + scenario_id * 45,
+                80,
+                40,
+                BRIGHTBLUE,
+                str(scenario_id),
+                WHITE,
+            )
+            for scenario_id in range(1, 7)
+        ]
 
         self.start_log = Button(
             self.ui_surface, 500 - 100, 10, 140, 40, GREEN, "LOG", WHITE
@@ -631,18 +591,9 @@ class SimulationGuiNode(Node):
                 elif self.start_log.is_controller_button_clicked(ui_pos):
                     self.start_log_callback()
                 else:
-                    for i, button in enumerate(
-                        [
-                            self.pedmotion_1_button,
-                            self.pedmotion_2_button,
-                            self.pedmotion_3_button,
-                            self.pedmotion_4_button,
-                            self.pedmotion_5_button,
-                            self.pedmotion_6_button,
-                        ]
-                    ):
+                    for i, button in enumerate(self.pedmotion_buttons):
                         if button.is_controller_button_clicked(ui_pos):
-                            self.pedmotion_button_callback(str(i+1))
+                            self.pedmotion_button_callback(str(i + 1))
 
         return None
     
