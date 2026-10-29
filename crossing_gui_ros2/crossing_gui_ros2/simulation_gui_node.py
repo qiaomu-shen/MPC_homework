@@ -13,7 +13,6 @@
 
 # ============ IMPORTS: ============
 # Import modules:
-import sys
 import os
 os.environ['SDL_AUDIODRIVER'] = 'dsp'
 import pygame
@@ -353,13 +352,8 @@ class SimulationGuiNode(Node):
 
             pygame.display.flip()
 
-            if self.running == False:
-                self.get_logger().info("Shutdown")
-                pygame.quit()
-                sys.exit()
-            else:
-                log_button_text = "STOP LOG" if self.log_running else "START LOG"
-                self.start_log.set_text(log_button_text)
+            log_button_text = "STOP LOG" if self.log_running else "START LOG"
+            self.start_log.set_text(log_button_text)
 
     def publish_button_event(self, button):
         msg = String()
@@ -581,16 +575,23 @@ class SimulationGuiNode(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-
-    simulation_gui_node = SimulationGuiNode()
-
-    rclpy.spin(simulation_gui_node)
-
-    # Destroy the node explicitly
-    # (optional - otherwise it will be done automatically
-    # when the garbage collector destroys the node object)
-    simulation_gui_node.destroy_node()
-    rclpy.shutdown()
+    simulation_gui_node = None
+    try:
+        simulation_gui_node = SimulationGuiNode()
+        while rclpy.ok() and simulation_gui_node.running:
+            rclpy.spin_once(simulation_gui_node, timeout_sec=0.1)
+        if not simulation_gui_node.running:
+            simulation_gui_node.get_logger().info("Shutdown")
+    finally:
+        try:
+            pygame.quit()
+        finally:
+            try:
+                if simulation_gui_node is not None:
+                    simulation_gui_node.destroy_node()
+            finally:
+                if rclpy.ok():
+                    rclpy.shutdown()
 
 if __name__ == '__main__':
     main()
