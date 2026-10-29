@@ -73,6 +73,15 @@ pip install --upgrade pip
 pip install -r src/practical-tools-for-control-engineers-homework-repo/requirements.txt
 ```
 
+### Working with Visual Studio Code
+If you open Visual Studio Code in your Windows workspace, packages installed in the virtual environment will not be recognized. To fix this:
+- build the workspace once (see below)
+- open VSC from the command line (with WSL and venv active) using:
+```
+code .
+```
+This will install Visual Studio Code in your WSL environment and automatically connect to your running WSL distribution. If this does not choose the correct python distribution automatically, you can do it manually with an open python file by clicking on the distribution selection on the bottom right of the window. Choose the one from within your venv.
+
 ## Build and source
 ```
 source /opt/ros/jazzy/setup.bash
@@ -98,6 +107,10 @@ Using "rqt_graph" the connections between the nodes can be seen.
 
 In the "Pedestrain keyboard control" there are three main functions. **Reset** button to reset the scene. **Start LOG** to start recording of the scene. Afterwards the plot is safed into the workspace (ros2_ws/src/results/documentation/plots/plot_xxx.pdf).
 The six **blue buttons** can be used to simulate different scenarios of the crossing. 
+
+If the window is too large for your screen, you can adjust the scaling of the simulation surface in:
+src/practical-tools-for-control-engineers-homework-repo/crossing_gui_ros2/config/params.yaml
+Adjust the pixel_per_meter parameter to make only the simulation (road, car and pedestrian) smaller or larger.
 
 ## Git getting started
 ### Configure Git username and password
