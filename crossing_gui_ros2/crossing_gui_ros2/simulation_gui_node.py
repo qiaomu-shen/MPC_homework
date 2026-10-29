@@ -217,13 +217,15 @@ class SimulationGuiNode(Node):
         # Initialize pygame:
         pygame.init()
         self.display_surface = pygame.display.set_mode(self.size)
-        simulation_rect = pygame.Rect(0, 0, self.window_width, self.window_height)
-        self.sim_surface = self.display_surface.subsurface(simulation_rect)
-        ui_rect = pygame.Rect(0, self.window_height, self.window_width, KEYBOARD_WINDOW_HEIGHT)
-        pygame.draw.rect(self.display_surface, WHITE, ui_rect)
-        self.ui_surface = self.display_surface.subsurface(ui_rect)
         pygame.display.set_caption('Pedestrian Crossing Simulation')
         pygame.display.set_icon(pygame.image.load(os.path.join(IMGSFOLDER, "gui_icon.png")))
+
+        simulation_rect = pygame.Rect(0, 0, self.window_width, self.window_height)
+        self.sim_surface = self.display_surface.subsurface(simulation_rect)
+        self.sim_background = pygame.Surface(self.sim_surface.get_size()).convert()
+
+        ui_rect = pygame.Rect(0, self.window_height, self.window_width, KEYBOARD_WINDOW_HEIGHT)
+        self.ui_surface = self.display_surface.subsurface(ui_rect)
 
         # Subscribers:
         self.is_joy_control = False
@@ -272,6 +274,7 @@ class SimulationGuiNode(Node):
 
         self.system_predicted_states_drawn = []
 
+        self.draw_simulation_background(self.sim_background)
         self.draw_keyboard_ui()
 
     def meter2pixel(self, meter):
@@ -335,7 +338,8 @@ class SimulationGuiNode(Node):
                 None
             """
 
-            self.draw_everything() # later I should separate the static and the dynamically changing things.
+            self.sim_surface.blit(self.sim_background, (0, 0))
+            self.draw_simulation_update()
 
             self.on_event()
 
@@ -354,24 +358,24 @@ class SimulationGuiNode(Node):
         msg.data = button
         self.publisher_keyboard.publish(msg)
 
-    def draw_everything(self):
+    def draw_simulation_background(self, surface):
 
         def draw_background():
-            self.sim_surface.fill(BACKGROUNDCOLOR)
+            surface.fill(BACKGROUNDCOLOR)
 
         def draw_road():
-            pygame.draw.rect(self.sim_surface, self.road_color, self.road_rect)
+            pygame.draw.rect(surface, self.road_color, self.road_rect)
 
-        def draw_pawement():
+        def draw_pavement():
             pawement_color = GRAY
             pawement_rect = pygame.Rect(1,1,1,1)
             pawement_rect.width = self.road_rect.width
             pawement_rect.height = self.meter2pixel(1.5)
             pawement_rect.centery = self.road_rect.bottom + pawement_rect.height / 2
-            pygame.draw.rect(self.sim_surface, pawement_color, pawement_rect)
+            pygame.draw.rect(surface, pawement_color, pawement_rect)
 
             pawement_rect.centery = self.road_rect.top - pawement_rect.height / 2
-            pygame.draw.rect(self.sim_surface, pawement_color, pawement_rect)
+            pygame.draw.rect(surface, pawement_color, pawement_rect)
 
         def draw_grid():
             # Draw 10 meter grid:
@@ -389,38 +393,46 @@ class SimulationGuiNode(Node):
 
             # Draw vertical grid lines
             # Draw line at pedestrian_crossing_x position
-            pygame.draw.line(self.sim_surface, grid_color, (crossing_x, 0), (crossing_x, self.window_height))
+            pygame.draw.line(surface, grid_color, (crossing_x, 0), (crossing_x, self.window_height))
 
             # Draw lines every 10 meters to the left of pedestrian_crossing_x
             for i in range(1, int(crossing_x / grid_size) + 1):
                 x = crossing_x - i * grid_size
-                pygame.draw.line(self.sim_surface, grid_color, (x, 0), (x, self.window_height))
+                pygame.draw.line(surface, grid_color, (x, 0), (x, self.window_height))
 
             # Draw lines every 10 meters to the right of pedestrian_crossing_x
             for i in range(1, int((self.window_width - crossing_x) / grid_size) + 1):
                 x = crossing_x + i * grid_size
-                pygame.draw.line(self.sim_surface, grid_color, (x, 0), (x, self.window_height))
+                pygame.draw.line(surface, grid_color, (x, 0), (x, self.window_height))
 
             # Draw horizontal grid lines
             # Draw line at road_y position
-            pygame.draw.line(self.sim_surface, grid_color, (0, crossing_y), (self.window_width, crossing_y))
+            pygame.draw.line(surface, grid_color, (0, crossing_y), (self.window_width, crossing_y))
 
             # Draw lines every 10 meters above road_y
             for i in range(1, int(crossing_y / grid_size) + 1):
                 y = crossing_y - i * grid_size
-                pygame.draw.line(self.sim_surface, grid_color, (0, y), (self.window_width, y))
+                pygame.draw.line(surface, grid_color, (0, y), (self.window_width, y))
 
             # Draw lines every 10 meters below road_y
             for i in range(1, int((self.window_height - crossing_y) / grid_size) + 1):
                 y = crossing_y + i * grid_size
-                pygame.draw.line(self.sim_surface, grid_color, (0, y), (self.window_width, y))
+                pygame.draw.line(surface, grid_color, (0, y), (self.window_width, y))
 
         def draw_circle():
             crossing_radius = 5
             crossing_x = int(self.meter2pixel(self.get_parameter('pedestrian_crossing_x').value))
             crossing_y = int(self.meter2pixel(self.get_parameter('road_y').value))
-            pygame.draw.circle(self.sim_surface, (255, 0, 0), (crossing_x, crossing_y), crossing_radius)
+            pygame.draw.circle(surface, (255, 0, 0), (crossing_x, crossing_y), crossing_radius)
+            
+        # The order is important!
+        draw_background()
+        draw_road()
+        draw_pavement()
+        draw_grid()
+        draw_circle()
 
+    def draw_simulation_update(self):
         def draw_stateinfo():
             # Draw vehicle information on the bottom of the screen:
             switcher = {
@@ -480,8 +492,6 @@ class SimulationGuiNode(Node):
             pygame.draw.circle(self.sim_surface, RED, (self.meter2pixel(self.vehicle.getx()-1.5), self.meter2pixel(self.vehicle.gety())), self.meter2pixel(1.5), 1)
             pygame.draw.circle(self.sim_surface, RED, (self.meter2pixel(self.vehicle.getx()+1.5), self.meter2pixel(self.vehicle.gety())), self.meter2pixel(1.5), 1)
 
-
-
         def draw_intention_and_displaymessage():
             self.pedestrian.draw_intention(self.sim_surface)
             self.vehicle.draw_displaymessage(self.sim_surface)
@@ -489,18 +499,10 @@ class SimulationGuiNode(Node):
         def draw_vehicleacceleration():
             self.all_objects.draw(self.sim_surface)
 
-            
-        # The order is important!
-        draw_background()
-        draw_road()
-        draw_pawement()
-        draw_grid()
-        draw_circle()
         draw_stateinfo()
         draw_personalspaces()
         draw_intention_and_displaymessage()
         draw_vehicleacceleration()
-
 
     def create_keyboard_text(self, text, color, bgcolor, top, left):
         # Create the Surface and Rect objects for some text:
