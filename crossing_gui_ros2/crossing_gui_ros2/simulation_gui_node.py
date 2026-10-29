@@ -54,7 +54,7 @@ BACKGROUNDCOLOR = KITGREEN
 BRIGHTBLUE = (0, 50, 255)
 DARKTURQUOISE = (3, 54, 73)
 
-KEYBOARD_WINDOW_HEIGHT = 300
+MIN_SIMULATION_HEIGHT = 180
 
 # Speed of the simulation:
 FPS = 100
@@ -72,6 +72,44 @@ pygame.font.init()
 FONT = pygame.font.Font(os.path.join(FONTSFOLDER, FONTNAME), BASICFONTSIZE)
 BUTTON_FONT = pygame.font.Font(None, 36)
 TEXTBACKGROUNDCOLOR = None # (Background is set to transparent)
+KEYBOARD_INSTRUCTION_COLUMNS = (
+    ("UP: increment speed", "DOWN: decrement speed"),
+    ("1: 1.0 [m/s]", "2: 1.5 [m/s]", "3: 2.0 [m/s]", "SPACE: 0 [m/s]"),
+    (
+        "q: 0.0 intention value",
+        "w: 0.5 intention value",
+        "e: 1.0 intention value",
+    ),
+)
+KEYBOARD_MARGIN = 12
+KEYBOARD_COLUMN_GAP = 16
+KEYBOARD_TEXT_TOP = 8
+KEYBOARD_TEXT_BUTTON_GAP = 8
+KEYBOARD_BUTTON_HEIGHT = 40
+KEYBOARD_BUTTON_GAP = 8
+KEYBOARD_BOTTOM_PADDING = 8
+KEYBOARD_COLUMN_WIDTHS = tuple(
+    max(FONT.size(text)[0] for text in column)
+    for column in KEYBOARD_INSTRUCTION_COLUMNS
+)
+KEYBOARD_WINDOW_HEIGHT = (
+    KEYBOARD_TEXT_TOP
+    + max(len(column) for column in KEYBOARD_INSTRUCTION_COLUMNS)
+    * FONT.get_linesize()
+    + KEYBOARD_TEXT_BUTTON_GAP
+    + KEYBOARD_BUTTON_HEIGHT
+    + KEYBOARD_BOTTOM_PADDING
+)
+MIN_WINDOW_WIDTH = max(
+    2 * KEYBOARD_MARGIN
+    + sum(KEYBOARD_COLUMN_WIDTHS)
+    + KEYBOARD_COLUMN_GAP * (len(KEYBOARD_INSTRUCTION_COLUMNS) - 1),
+    2 * KEYBOARD_MARGIN
+    + 80
+    + 6 * 44
+    + 140
+    + KEYBOARD_BUTTON_GAP * 7,
+)
 KEYS_TO_PUBLISH = {
     pygame.K_UP,
     pygame.K_DOWN,
@@ -84,18 +122,6 @@ KEYS_TO_PUBLISH = {
     pygame.K_w,
     pygame.K_e,
 }
-KEYBOARD_INSTRUCTIONS = (
-    "UP: increment speed",
-    "DOWN: decrement speed",
-    "1: 1.0 [m/s]",
-    "2: 1.5 [m/s]",
-    "3: 2.0 [m/s]",
-    "SPACE: 0 [m/s]",
-    "q: 0.0 intention value",
-    "w: 0.5 intention value",
-    "e: 1.0 intention value",
-)
-
 # ============ SPRITE OBJECTS: ============
 class Object(pygame.sprite.Sprite):
     """Class for moving objects on the screen.
@@ -224,22 +250,38 @@ class SimulationGuiNode(Node):
 
         # Initialize window:
         self.pixel_per_meter = self.get_parameter('pixel_per_meter').value
-        self.window_width = self.meter2pixel(self.get_parameter('window_width').value)
-        self.window_height = self.meter2pixel(self.get_parameter('window_height').value)
-        self.size = ( self.window_width, self.window_height + KEYBOARD_WINDOW_HEIGHT)
+        self.logical_window_width = max(
+            1, int(self.meter2pixel(self.get_parameter('window_width').value))
+        )
+        self.logical_window_height = max(
+            1, int(self.meter2pixel(self.get_parameter('window_height').value))
+        )
+        initial_size = (
+            max(self.logical_window_width, MIN_WINDOW_WIDTH),
+            max(
+                self.logical_window_height + KEYBOARD_WINDOW_HEIGHT,
+                MIN_SIMULATION_HEIGHT + KEYBOARD_WINDOW_HEIGHT,
+            ),
+        )
 
         # Initialize pygame:
         pygame.init()
-        self.display_surface = pygame.display.set_mode(self.size)
+        self.display_surface = pygame.display.set_mode(
+            initial_size, pygame.RESIZABLE
+        )
         pygame.display.set_caption('Pedestrian Crossing Simulation')
         pygame.display.set_icon(pygame.image.load(os.path.join(IMGSFOLDER, "gui_icon.png")))
 
-        simulation_rect = pygame.Rect(0, 0, self.window_width, self.window_height)
-        self.sim_surface = self.display_surface.subsurface(simulation_rect)
-        self.sim_background = pygame.Surface(self.sim_surface.get_size()).convert()
-
-        ui_rect = pygame.Rect(0, self.window_height, self.window_width, KEYBOARD_WINDOW_HEIGHT)
-        self.ui_surface = self.display_surface.subsurface(ui_rect)
+        self.sim_surface = pygame.Surface(
+            (self.logical_window_width, self.logical_window_height)
+        ).convert()
+        self.sim_background = pygame.Surface(
+            self.sim_surface.get_size()
+        ).convert()
+        self.ui_surface = pygame.Surface(
+            (self.display_surface.get_width(), KEYBOARD_WINDOW_HEIGHT)
+        ).convert()
+        self.viewport_rect = self.calculate_simulation_viewport()
 
         # Subscribers:
         self.is_joy_control = False
@@ -280,7 +322,7 @@ class SimulationGuiNode(Node):
         # Create Rect object and set virtual attributes:
         self.road_rect = pygame.Rect(1,1,1,1) # dummy values
         self.road_rect.height = self.meter2pixel(self.road_lane_width)
-        self.road_rect.width = self.window_width
+        self.road_rect.width = self.logical_window_width
         self.road_rect.centery = self.meter2pixel(self.get_parameter('road_y').value)
         self.road_rect.left = 0
 
@@ -289,6 +331,40 @@ class SimulationGuiNode(Node):
 
     def meter2pixel(self, meter):
         return meter*self.pixel_per_meter
+
+    def calculate_simulation_viewport(self):
+        display_width, display_height = self.display_surface.get_size()
+        available_height = display_height - KEYBOARD_WINDOW_HEIGHT
+        scale = min(
+            display_width / self.logical_window_width,
+            available_height / self.logical_window_height,
+        )
+        viewport_width = round(self.logical_window_width * scale)
+        viewport_height = round(self.logical_window_height * scale)
+        return pygame.Rect(
+            (display_width - viewport_width) // 2,
+            (available_height - viewport_height) // 2,
+            viewport_width,
+            viewport_height,
+        )
+
+    def resize_window(self, width, height):
+        size = (
+            max(int(width), MIN_WINDOW_WIDTH),
+            max(int(height), MIN_SIMULATION_HEIGHT + KEYBOARD_WINDOW_HEIGHT),
+        )
+        if self.display_surface.get_size() != size:
+            self.display_surface = pygame.display.set_mode(
+                size, pygame.RESIZABLE
+            )
+
+        if self.ui_surface.get_width() != size[0]:
+            self.ui_surface = pygame.Surface(
+                (size[0], KEYBOARD_WINDOW_HEIGHT)
+            ).convert()
+
+        self.viewport_rect = self.calculate_simulation_viewport()
+        self.draw_keyboard_ui()
 
     def callback_simulation_output(self, msg: SimulationOutput) -> None:
         """
@@ -345,15 +421,22 @@ class SimulationGuiNode(Node):
                 None
             """
 
+            self.on_event()
+
             self.sim_surface.blit(self.sim_background, (0, 0))
             self.draw_simulation_update()
 
-            self.on_event()
-
-            pygame.display.flip()
-
             log_button_text = "STOP LOG" if self.log_running else "START LOG"
             self.start_log.set_text(log_button_text)
+
+            self.display_surface.fill(BACKGROUNDCOLOR)
+            scaled_simulation = pygame.transform.smoothscale(
+                self.sim_surface, self.viewport_rect.size
+            )
+            self.display_surface.blit(scaled_simulation, self.viewport_rect)
+            ui_top = self.display_surface.get_height() - KEYBOARD_WINDOW_HEIGHT
+            self.display_surface.blit(self.ui_surface, (0, ui_top))
+            pygame.display.flip()
 
     def publish_button_event(self, button):
         msg = String()
@@ -386,40 +469,47 @@ class SimulationGuiNode(Node):
             grid_color = (200, 200, 200)  # Color of the grid lines
 
             # Calculate the number of grid cells in each direction
-            num_cells_x = int(self.window_width / grid_size)
-            num_cells_y = int(self.window_height / grid_size)
-
             # Calculate the coordinates of the pedestrian crossing location
             crossing_x = int(self.meter2pixel(self.get_parameter('pedestrian_crossing_x').value))
             crossing_y = int(self.meter2pixel(self.get_parameter('road_y').value))
 
             # Draw vertical grid lines
             # Draw line at pedestrian_crossing_x position
-            pygame.draw.line(surface, grid_color, (crossing_x, 0), (crossing_x, self.window_height))
+            pygame.draw.line(
+                surface,
+                grid_color,
+                (crossing_x, 0),
+                (crossing_x, self.logical_window_height),
+            )
 
             # Draw lines every 10 meters to the left of pedestrian_crossing_x
             for i in range(1, int(crossing_x / grid_size) + 1):
                 x = crossing_x - i * grid_size
-                pygame.draw.line(surface, grid_color, (x, 0), (x, self.window_height))
+                pygame.draw.line(surface, grid_color, (x, 0), (x, self.logical_window_height))
 
             # Draw lines every 10 meters to the right of pedestrian_crossing_x
-            for i in range(1, int((self.window_width - crossing_x) / grid_size) + 1):
+            for i in range(1, int((self.logical_window_width - crossing_x) / grid_size) + 1):
                 x = crossing_x + i * grid_size
-                pygame.draw.line(surface, grid_color, (x, 0), (x, self.window_height))
+                pygame.draw.line(surface, grid_color, (x, 0), (x, self.logical_window_height))
 
             # Draw horizontal grid lines
             # Draw line at road_y position
-            pygame.draw.line(surface, grid_color, (0, crossing_y), (self.window_width, crossing_y))
+            pygame.draw.line(
+                surface,
+                grid_color,
+                (0, crossing_y),
+                (self.logical_window_width, crossing_y),
+            )
 
             # Draw lines every 10 meters above road_y
             for i in range(1, int(crossing_y / grid_size) + 1):
                 y = crossing_y - i * grid_size
-                pygame.draw.line(surface, grid_color, (0, y), (self.window_width, y))
+                pygame.draw.line(surface, grid_color, (0, y), (self.logical_window_width, y))
 
             # Draw lines every 10 meters below road_y
-            for i in range(1, int((self.window_height - crossing_y) / grid_size) + 1):
+            for i in range(1, int((self.logical_window_height - crossing_y) / grid_size) + 1):
                 y = crossing_y + i * grid_size
-                pygame.draw.line(surface, grid_color, (0, y), (self.window_width, y))
+                pygame.draw.line(surface, grid_color, (0, y), (self.logical_window_width, y))
 
         def draw_circle():
             crossing_radius = 5
@@ -457,7 +547,7 @@ class SimulationGuiNode(Node):
             textheight = textposition.height
             textposition.topleft = (
                 10,
-                self.window_height - 10 - row_count * textheight + i * textheight,
+                self.logical_window_height - 10 - row_count * textheight + i * textheight,
             )
             self.sim_surface.blit(textsurf, textposition)
 
@@ -498,45 +588,77 @@ class SimulationGuiNode(Node):
     def draw_vehicleacceleration(self):
         self.all_objects.draw(self.sim_surface)
 
-    def create_keyboard_text(self, text, color, bgcolor, top, left):
+    def create_keyboard_text(self, text, color, bgcolor, x, y):
         # Create the Surface and Rect objects for some text:
         textsurf = FONT.render(text, True, color, bgcolor)
         textrect = textsurf.get_rect()
-        textrect.topleft = (top, left)
+        textrect.topleft = (x, y)
         return (textsurf, textrect)
     
     def draw_keyboard_ui(self):
-        # Set background color:
         self.ui_surface.fill(WHITE)
-        text_y = 10
-        for instruction in KEYBOARD_INSTRUCTIONS:
-            text_surface, text_rect = self.create_keyboard_text(
-                instruction, TEXTCOLOR, TEXTBACKGROUNDCOLOR, 10, text_y
+        column_x = KEYBOARD_MARGIN
+        for column_index, instructions in enumerate(
+            KEYBOARD_INSTRUCTION_COLUMNS
+        ):
+            for row, instruction in enumerate(instructions):
+                text_surface, text_rect = self.create_keyboard_text(
+                    instruction,
+                    TEXTCOLOR,
+                    TEXTBACKGROUNDCOLOR,
+                    column_x,
+                    KEYBOARD_TEXT_TOP + row * FONT.get_linesize(),
+                )
+                self.ui_surface.blit(text_surface, text_rect)
+            column_x += (
+                KEYBOARD_COLUMN_WIDTHS[column_index] + KEYBOARD_COLUMN_GAP
             )
-            self.ui_surface.blit(text_surface, text_rect)
-            text_y = text_rect.bottom
 
-        # Create the buttons:
-        self.reset_button = Button(
-            self.ui_surface, 500 - 200, 10, 80, 40, RED, "RESET", WHITE
+        text_rows = max(
+            len(column) for column in KEYBOARD_INSTRUCTION_COLUMNS
         )
-
-        self.pedmotion_buttons = [
-            Button(
-                self.ui_surface,
-                500 - 200,
-                10 + scenario_id * 45,
-                80,
-                40,
-                BRIGHTBLUE,
-                str(scenario_id),
-                WHITE,
+        button_y = (
+            KEYBOARD_TEXT_TOP
+            + text_rows * FONT.get_linesize()
+            + KEYBOARD_TEXT_BUTTON_GAP
+        )
+        scenario_button_width = 44
+        button_x = KEYBOARD_MARGIN
+        self.reset_button = Button(
+            self.ui_surface,
+            button_x,
+            button_y,
+            80,
+            KEYBOARD_BUTTON_HEIGHT,
+            RED,
+            "RESET",
+            WHITE,
+        )
+        button_x += 80 + KEYBOARD_BUTTON_GAP
+        self.pedmotion_buttons = []
+        for scenario_id in range(1, 7):
+            self.pedmotion_buttons.append(
+                Button(
+                    self.ui_surface,
+                    button_x,
+                    button_y,
+                    scenario_button_width,
+                    KEYBOARD_BUTTON_HEIGHT,
+                    BRIGHTBLUE,
+                    str(scenario_id),
+                    WHITE,
+                )
             )
-            for scenario_id in range(1, 7)
-        ]
-
+            button_x += scenario_button_width + KEYBOARD_BUTTON_GAP
         self.start_log = Button(
-            self.ui_surface, 500 - 100, 10, 140, 40, GREEN, "LOG", WHITE
+            self.ui_surface,
+            button_x,
+            button_y,
+            140,
+            KEYBOARD_BUTTON_HEIGHT,
+            GREEN,
+            "STOP LOG" if self.log_running else "START LOG",
+            WHITE,
         )
 
     def reset_button_callback(self):
@@ -554,21 +676,25 @@ class SimulationGuiNode(Node):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
+            elif event.type == pygame.VIDEORESIZE:
+                self.resize_window(event.w, event.h)
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     self.running = False
                 if event.key in KEYS_TO_PUBLISH:
                     self.publish_button_event(pygame.key.name(event.key))
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                ui_pos = (event.pos[0], event.pos[1] - self.window_height)
-                if self.reset_button.is_controller_button_clicked(ui_pos):
-                    self.reset_button_callback()
-                elif self.start_log.is_controller_button_clicked(ui_pos):
-                    self.start_log_callback()
-                else:
-                    for i, button in enumerate(self.pedmotion_buttons):
-                        if button.is_controller_button_clicked(ui_pos):
-                            self.pedmotion_button_callback(str(i + 1))
+                ui_top = self.display_surface.get_height() - KEYBOARD_WINDOW_HEIGHT
+                if event.pos[1] >= ui_top:
+                    ui_pos = (event.pos[0], event.pos[1] - ui_top)
+                    if self.reset_button.is_controller_button_clicked(ui_pos):
+                        self.reset_button_callback()
+                    elif self.start_log.is_controller_button_clicked(ui_pos):
+                        self.start_log_callback()
+                    else:
+                        for i, button in enumerate(self.pedmotion_buttons):
+                            if button.is_controller_button_clicked(ui_pos):
+                                self.pedmotion_button_callback(str(i + 1))
 
         return None
     
