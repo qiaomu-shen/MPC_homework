@@ -23,8 +23,6 @@ import os
 os.environ['SDL_AUDIODRIVER'] = 'dsp'
 import pygame
 
-import math
-
 # Import the file "create_parameters.py" which contains the "DeclareSimulationParameters" class:
 # (Build the package first, otherwise it won't work, I have no idea why.)
 from crossing_gui_ros2.simulation_node_functions import create_parameters
@@ -79,6 +77,7 @@ TEXTCOLOR = BLACK
 BASICFONTSIZE = 20
 pygame.font.init()
 FONT = pygame.font.Font(os.path.join(FONTSFOLDER, FONTNAME), BASICFONTSIZE)
+BUTTON_FONT = pygame.font.Font(None, 36)
 TEXTBACKGROUNDCOLOR = None # (Background is set to transparent)
 
 # ============ SPRITE OBJECTS: ============
@@ -170,15 +169,20 @@ class Button:
         self.color = color
         self.text = text
         self.text_color = text_color
+        self.text_surface = BUTTON_FONT.render(self.text, True, self.text_color)
 
         self.draw()
 
     def draw(self):
         pygame.draw.rect(self.screen, self.color, self.rect)
-        font = pygame.font.Font(None, 36)
-        text = font.render(self.text, True, self.text_color)
-        text_rect = text.get_rect(center=self.rect.center)
-        self.screen.blit(text, text_rect)
+        text_rect = self.text_surface.get_rect(center=self.rect.center)
+        self.screen.blit(self.text_surface, text_rect)
+
+    def set_text(self, text):
+        if text != self.text:
+            self.text = text
+            self.text_surface = BUTTON_FONT.render(self.text, True, self.text_color)
+            self.draw()
 
     def is_controller_button_clicked(self, current_mouse_pos):
         return self.rect.collidepoint(current_mouse_pos)
@@ -350,8 +354,8 @@ class SimulationGuiNode(Node):
                 pygame.quit()
                 sys.exit()
             else:
-                self.start_log.text = "START LOG" if not self.log_running else "STOP LOG"
-                self.start_log.draw()
+                log_button_text = "STOP LOG" if self.log_running else "START LOG"
+                self.start_log.set_text(log_button_text)
 
     def publish_button_event(self, button):
         msg = String()
@@ -433,76 +437,68 @@ class SimulationGuiNode(Node):
         draw_circle()
 
     def draw_simulation_update(self):
-        def draw_stateinfo():
-            # Draw vehicle information on the bottom of the screen:
-            switcher = {
-                0: "Vehicle information:",
-                1: f"{'a_x':<4} = " + str( round(self.vehicle.getxacceleration(),2) ) + " [m/s^2]",
-                2: f"{'v_x':<4} = " + str( round(self.vehicle.getxspeed(),2) ) + " [m/s]",
-                3: f"{'x'  :<4} = " + str( round(self.vehicle.getx(),2) ) + " [m]",
-                4: f"{'y'  :<4} = " + str( round(self.vehicle.gety(),2) ) + " [m]",
-                5: "displaymessage = \"" + self.vehicle.getdisplaymessage() + "\""
-            }
-            row_count = len(switcher)
-            for i in range(row_count):
-                textsurf = FONT.render(switcher.get(i,"---"), True, TEXTCOLOR, None)
-                textposition = textsurf.get_rect()
-                textheight = textposition.height
-                textposition.topleft = (10, self.window_height - 10 - row_count*textheight + i*textheight)
-                self.sim_surface.blit(textsurf, textposition)
+        self.draw_stateinfo()
+        self.draw_personalspaces()
+        self.draw_intention_and_displaymessage()
+        self.draw_vehicleacceleration()
 
+    def draw_stateinfo(self):
+        # Draw vehicle information on the bottom of the screen:
+        switcher = {
+            0: "Vehicle information:",
+            1: f"{'a_x':<4} = " + str(round(self.vehicle.getxacceleration(), 2)) + " [m/s^2]",
+            2: f"{'v_x':<4} = " + str(round(self.vehicle.getxspeed(), 2)) + " [m/s]",
+            3: f"{'x':<4} = " + str(round(self.vehicle.getx(), 2)) + " [m]",
+            4: f"{'y':<4} = " + str(round(self.vehicle.gety(), 2)) + " [m]",
+            5: 'displaymessage = "' + self.vehicle.getdisplaymessage() + '"',
+        }
+        row_count = len(switcher)
+        for i in range(row_count):
+            textsurf = FONT.render(switcher.get(i, "---"), True, TEXTCOLOR, None)
+            textposition = textsurf.get_rect()
+            textheight = textposition.height
+            textposition.topleft = (
+                10,
+                self.window_height - 10 - row_count * textheight + i * textheight,
+            )
+            self.sim_surface.blit(textsurf, textposition)
 
-        def draw_vertical_distance(): # currently not used
-            pygame.draw.line(self.sim_surface, BLACK, (self.meter2pixel(self.pedestrian.getx()), self.meter2pixel(self.pedestrian.gety())),
-                                (self.meter2pixel(self.pedestrian.getx()),self.meter2pixel(self.vehicle.gety())), 3)
-            vdist = (self.pedestrian.gety() - self.vehicle.gety())
-            vdist = abs(vdist)
-            textsurf = FONT.render("{:.2f} [m]".format(vdist), True, TEXTCOLOR, WHITE)
-            textrect = textsurf.get_rect()
-            textrect.midleft = (self.meter2pixel(self.pedestrian.getx()),
-                                self.meter2pixel(self.vehicle.gety() + (self.pedestrian.gety() - self.vehicle.gety())/2))
-            self.sim_surface.blit(textsurf, textrect)
+    def draw_personalspaces(self):
+        pygame.draw.circle(
+            self.sim_surface,
+            BLACK,
+            (self.meter2pixel(self.pedestrian.getx()), self.meter2pixel(self.pedestrian.gety())),
+            self.meter2pixel(self.get_parameter("pedestrian_personal_space_radius").value),
+            1,
+        )
+        pygame.draw.circle(
+            self.sim_surface,
+            RED,
+            (self.meter2pixel(self.vehicle.getx()), self.meter2pixel(self.vehicle.gety())),
+            self.meter2pixel(1.5),
+            1,
+        )
+        pygame.draw.circle(
+            self.sim_surface,
+            RED,
+            (self.meter2pixel(self.vehicle.getx() - 1.5), self.meter2pixel(self.vehicle.gety())),
+            self.meter2pixel(1.5),
+            1,
+        )
+        pygame.draw.circle(
+            self.sim_surface,
+            RED,
+            (self.meter2pixel(self.vehicle.getx() + 1.5), self.meter2pixel(self.vehicle.gety())),
+            self.meter2pixel(1.5),
+            1,
+        )
 
-        def draw_horizontal_distance(): # currently not used
-            pygame.draw.line(self.sim_surface, BLACK, (self.meter2pixel(self.vehicle.getx()), self.meter2pixel(self.vehicle.gety())),
-                                (self.meter2pixel(self.pedestrian.getx()),self.meter2pixel(self.vehicle.gety())), 3)
-            hdist = (self.vehicle.getx() - self.pedestrian.getx())
-            hdist = abs(hdist)
-            textsurf = FONT.render("{:.2f} [m]".format(hdist), True, TEXTCOLOR, WHITE)
-            textrect = textsurf.get_rect()
-            textrect.midbottom = (self.meter2pixel(self.vehicle.getx() + (self.pedestrian.getx() - self.vehicle.getx())/2),
-                                self.meter2pixel(self.vehicle.gety()))
-            self.sim_surface.blit(textsurf, textrect)
+    def draw_intention_and_displaymessage(self):
+        self.pedestrian.draw_intention(self.sim_surface)
+        self.vehicle.draw_displaymessage(self.sim_surface)
 
-        def draw_absolute_distance(): # currently not used
-            pygame.draw.line(self.sim_surface, BLACK, (self.meter2pixel(self.pedestrian.getx()), self.meter2pixel(self.pedestrian.gety())),
-                            (self.meter2pixel(self.vehicle.getx()),self.meter2pixel(self.vehicle.gety())), 3)
-            adist = math.sqrt((self.pedestrian.getx() - self.vehicle.getx())**2 +
-                                (self.pedestrian.gety() - self.vehicle.gety())**2)
-            textsurf = FONT.render("{:.2f} [m]".format(adist), True, TEXTCOLOR, WHITE)
-            textrect = textsurf.get_rect()
-            textrect.midtop = ((self.meter2pixel(self.pedestrian.getx()) + self.meter2pixel(self.vehicle.getx()))/2,
-                            (self.meter2pixel(self.pedestrian.gety()) + self.meter2pixel(self.vehicle.gety()))/2)
-            self.sim_surface.blit(textsurf, textrect)
-
-        def draw_personalspaces():
-            pygame.draw.circle(self.sim_surface, BLACK, (self.meter2pixel(self.pedestrian.getx()), self.meter2pixel(self.pedestrian.gety())), self.meter2pixel(self.get_parameter("pedestrian_personal_space_radius").value), 1)
-            # pygame.draw.circle(self.sim_surface, BLACK, (self.meter2pixel(self.vehicle.getx()), self.meter2pixel(self.vehicle.gety())), self.meter2pixel(self.get_parameter("vehicle_collision_radius").value), 1)
-            pygame.draw.circle(self.sim_surface, RED, (self.meter2pixel(self.vehicle.getx()), self.meter2pixel(self.vehicle.gety())), self.meter2pixel(1.5), 1)
-            pygame.draw.circle(self.sim_surface, RED, (self.meter2pixel(self.vehicle.getx()-1.5), self.meter2pixel(self.vehicle.gety())), self.meter2pixel(1.5), 1)
-            pygame.draw.circle(self.sim_surface, RED, (self.meter2pixel(self.vehicle.getx()+1.5), self.meter2pixel(self.vehicle.gety())), self.meter2pixel(1.5), 1)
-
-        def draw_intention_and_displaymessage():
-            self.pedestrian.draw_intention(self.sim_surface)
-            self.vehicle.draw_displaymessage(self.sim_surface)
-
-        def draw_vehicleacceleration():
-            self.all_objects.draw(self.sim_surface)
-
-        draw_stateinfo()
-        draw_personalspaces()
-        draw_intention_and_displaymessage()
-        draw_vehicleacceleration()
+    def draw_vehicleacceleration(self):
+        self.all_objects.draw(self.sim_surface)
 
     def create_keyboard_text(self, text, color, bgcolor, top, left):
         # Create the Surface and Rect objects for some text:
