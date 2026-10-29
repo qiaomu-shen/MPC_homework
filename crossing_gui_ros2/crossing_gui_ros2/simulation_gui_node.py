@@ -79,6 +79,18 @@ pygame.font.init()
 FONT = pygame.font.Font(os.path.join(FONTSFOLDER, FONTNAME), BASICFONTSIZE)
 BUTTON_FONT = pygame.font.Font(None, 36)
 TEXTBACKGROUNDCOLOR = None # (Background is set to transparent)
+KEYS_TO_PUBLISH = {
+    pygame.K_UP,
+    pygame.K_DOWN,
+    pygame.K_ESCAPE,
+    pygame.K_1,
+    pygame.K_2,
+    pygame.K_3,
+    pygame.K_SPACE,
+    pygame.K_q,
+    pygame.K_w,
+    pygame.K_e,
+}
 
 # ============ SPRITE OBJECTS: ============
 class Object(pygame.sprite.Sprite):
@@ -607,9 +619,11 @@ class SimulationGuiNode(Node):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
-            elif event.type == pygame.KEYUP:
+            elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     self.running = False
+                if event.key in KEYS_TO_PUBLISH:
+                    self.publish_button_event(pygame.key.name(event.key))
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 ui_pos = (event.pos[0], event.pos[1] - self.window_height)
                 if self.reset_button.is_controller_button_clicked(ui_pos):
@@ -629,31 +643,6 @@ class SimulationGuiNode(Node):
                     ):
                         if button.is_controller_button_clicked(ui_pos):
                             self.pedmotion_button_callback(str(i+1))
-
-        # Load information about all keys:
-        keys = pygame.key.get_pressed()
-
-        # Pressed key events:
-        if keys[pygame.K_UP] and not keys[pygame.K_DOWN]:
-            self.publish_button_event("up")
-        elif keys[pygame.K_DOWN] and not keys[pygame.K_UP]:
-            self.publish_button_event("down")
-        elif keys[pygame.K_ESCAPE]:
-            self.publish_button_event("escape")
-        elif keys[pygame.K_1]:
-            self.publish_button_event("1")
-        elif keys[pygame.K_2]:
-            self.publish_button_event("2")
-        elif keys[pygame.K_3]:
-            self.publish_button_event("3")
-        elif keys[pygame.K_SPACE]:
-            self.publish_button_event("space")
-        elif keys[pygame.K_q]:
-            self.publish_button_event("q")
-        elif keys[pygame.K_w]:
-            self.publish_button_event("w")
-        elif keys[pygame.K_e]:
-            self.publish_button_event("e")
 
         return None
     
