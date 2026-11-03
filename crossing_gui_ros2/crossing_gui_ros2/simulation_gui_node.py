@@ -661,16 +661,6 @@ class SimulationGuiNode(Node):
             WHITE,
         )
 
-    def reset_button_callback(self):
-        self.publish_button_event("reset")
-
-    def pedmotion_button_callback(self, id):
-        self.publish_button_event("pedmotion_" + id)
-
-    def start_log_callback(self):
-        self.publish_button_event("log")
-        self.log_running = not self.log_running
-
     def on_event(self):    
         # Handling mouse events:
         for event in pygame.event.get():
@@ -688,13 +678,14 @@ class SimulationGuiNode(Node):
                 if event.pos[1] >= ui_top:
                     ui_pos = (event.pos[0], event.pos[1] - ui_top)
                     if self.reset_button.is_controller_button_clicked(ui_pos):
-                        self.reset_button_callback()
+                        self.publish_button_event("reset")
                     elif self.start_log.is_controller_button_clicked(ui_pos):
-                        self.start_log_callback()
+                        self.publish_button_event("log")
+                        self.log_running = not self.log_running
                     else:
                         for i, button in enumerate(self.pedmotion_buttons):
                             if button.is_controller_button_clicked(ui_pos):
-                                self.pedmotion_button_callback(str(i + 1))
+                                self.publish_button_event(str(i + 1))
 
         return None
     
