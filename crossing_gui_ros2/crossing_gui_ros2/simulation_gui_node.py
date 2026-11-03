@@ -74,12 +74,12 @@ BUTTON_FONT = pygame.font.Font(None, 36)
 TEXTBACKGROUNDCOLOR = None # (Background is set to transparent)
 KEYBOARD_INSTRUCTION_COLUMNS = (
     ("UP: increment speed", "DOWN: decrement speed"),
-    ("1: 1.0 [m/s]", "2: 1.5 [m/s]", "3: 2.0 [m/s]", "SPACE: 0 [m/s]"),
     (
         "q: 0.0 intention value",
         "w: 0.5 intention value",
         "e: 1.0 intention value",
     ),
+    ("a: 1.0 [m/s]", "s: 1.5 [m/s]", "d: 2.0 [m/s]", "SPACE: 0 [m/s]"),
 )
 KEYBOARD_MARGIN = 12
 KEYBOARD_COLUMN_GAP = 16
@@ -114,9 +114,9 @@ KEYS_TO_PUBLISH = {
     pygame.K_UP,
     pygame.K_DOWN,
     pygame.K_ESCAPE,
-    pygame.K_1,
-    pygame.K_2,
-    pygame.K_3,
+    pygame.K_a,
+    pygame.K_s,
+    pygame.K_d,
     pygame.K_SPACE,
     pygame.K_q,
     pygame.K_w,
