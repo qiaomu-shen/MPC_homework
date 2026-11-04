@@ -124,8 +124,9 @@ class PedestrianControlNode(Node):
         # Create pedestrian input message
         self.pedestrian_speed_input_message = PedestrianSpeedInputMsg()
 
-        self.szenario_in_progress = False
-        self.szenario_id = 0
+        self.scenario_in_progress = False
+        self.scenario_id = 0
+        self.scenario_completion_since: Optional[float] = None
 
         self.log_running = False
 
@@ -137,8 +138,7 @@ class PedestrianControlNode(Node):
         self.running_flag = True
         self.pedestrian_y = 0.0
 
-        self.szenario_start_time = time.time()
-        self.szenario_last_one_second = self.szenario_start_time
+        self.scenario_start_time = time.monotonic()
 
         self.get_logger().info("Pedestrian controller ready")
 
@@ -158,17 +158,19 @@ class PedestrianControlNode(Node):
                 return
 
             self.pedestrian.reset_to_initial_state()
-            self.szenario_in_progress = False
-            self.szenario_id = 0
+            self.scenario_in_progress = False
+            self.scenario_id = 0
+            self.scenario_start_time = time.monotonic()
+            self.scenario_completion_since = None
             if on_success is not None:
                 on_success()
 
         future.add_done_callback(done_callback)
 
-    def execute_pedmotion_scenario(self, id):
-        elapsed_time = time.time() - self.szenario_start_time
+    def execute_pedmotion_scenario(self, scenario_id: int) -> None:
+        elapsed_time = time.monotonic() - self.scenario_start_time
 
-        if id == 1:
+        if scenario_id == 1:
             # This is an average walking speed of a young male pedestrian, who is relatively sure
             # that he wants to cross the road.
 
@@ -176,7 +178,7 @@ class PedestrianControlNode(Node):
             self.pedestrian.y_speed = -1.51
             self.pedestrian.intention = 0.7
 
-        elif id == 2:
+        elif scenario_id == 2:
             # Until in negotiation area, go normal with the intention that we want to cross the road.
             # In the negotiation area, slow down to wait goal with the intention not to cross.
             # Upon reaching the negotiation area, change mind directly and cross the road.
@@ -194,7 +196,7 @@ class PedestrianControlNode(Node):
                 self.pedestrian.y_speed = -1.51
                 self.pedestrian.intention = 0.1
 
-        elif id == 3:
+        elif scenario_id == 3:
             # Wait until vehicle is near enough, than suprise it with a crossing.
             # This is a border situation. If the distance is bigger, than the vehicle will stop,
             # but if the distance is smaller than the vehicle will not stop and just drive away.
@@ -224,7 +226,7 @@ class PedestrianControlNode(Node):
 
             self.pedestrian.y_speed = next_value
 
-        elif id == 4:
+        elif scenario_id == 4:
             # We approach the road withouth the intention to cross it.
             # In the negotiation area we go fast with the intention to cross the road.
             # On the pavement we stop if the vehicle is moving.
@@ -251,7 +253,7 @@ class PedestrianControlNode(Node):
             if self.pedestrian.y_distance_to_road <= 1.5:
                 self.pedestrian.y_speed = -1.51
                 self.pedestrian.intention = 1.0
-        elif id == 5:
+        elif scenario_id == 5:
             # Slow pedestrian approaching the road with low intention.
             # Than crosses the road with even less intention.
 
@@ -265,7 +267,7 @@ class PedestrianControlNode(Node):
                 self.pedestrian.y_speed = -1.51
                 self.pedestrian.intention = 0.05
 
-        elif id == 6:
+        elif scenario_id == 6:
             # Lets create a situation where the pedestrian is coming, the vehicle stops.
             # In the moment the vehicle moves the pedestrian moves too a little bit.
             # Hopefully the vehicle stopps again, now the pedestrian really crosses the road.
@@ -288,22 +290,24 @@ class PedestrianControlNode(Node):
                 self.pedestrian.y_speed = -1.51
                 self.pedestrian.intention = 0.05
 
-        # Check if szenario is finished:
+        # Check if scenario is finished:
         road_top_border = (
             10 - 1.5 - 1.0 - 1.0
         )  # road - roadwidth - pavement - extra
-        vehicle_leave_szenario = 40 + 3 + 5  # crossing + vehicle + extra
+        vehicle_leave_scenario = 40 + 3 + 5  # crossing + vehicle + extra
         if (
             self.pedestrian.y_position < road_top_border
-            and self.vehicle.x_position > vehicle_leave_szenario
+            and self.vehicle.x_position > vehicle_leave_scenario
         ):
-            if self.szenario_last_one_second == self.szenario_start_time:
-                self.szenario_last_one_second = time.time()
-
-            if time.time() - self.szenario_last_one_second > 1.0:
-                self.szenario_in_progress = False
-                self.szenario_id = 0
+            if self.scenario_completion_since is None:
+                self.scenario_completion_since = time.monotonic()
+            elif time.monotonic() - self.scenario_completion_since > 1.0:
+                self.scenario_in_progress = False
+                self.scenario_id = 0
+                self.scenario_completion_since = None
                 self.start_log_callback()
+        else:
+            self.scenario_completion_since = None
 
     def start_log_callback(
         self, on_success: Optional[Callable[[], None]] = None
@@ -324,9 +328,10 @@ class PedestrianControlNode(Node):
         future.add_done_callback(done_callback)
 
     def start_scenario(self, scenario_id: int) -> None:
-        self.szenario_in_progress = True
-        self.szenario_id = scenario_id
-        self.szenario_start_time = time.time()
+        self.scenario_in_progress = True
+        self.scenario_id = scenario_id
+        self.scenario_start_time = time.monotonic()
+        self.scenario_completion_since = None
 
     def button_event(self, msg):
         button = msg.data
@@ -396,9 +401,9 @@ class PedestrianControlNode(Node):
             self.pedestrian_speed_input_message
         )
 
-    def timer_callback(self):
-        if self.szenario_in_progress:
-            self.execute_pedmotion_scenario(self.szenario_id)
+    def timer_callback(self) -> None:
+        if self.scenario_in_progress:
+            self.execute_pedmotion_scenario(self.scenario_id)
 
         self.publish_pedestrian_input()
 
