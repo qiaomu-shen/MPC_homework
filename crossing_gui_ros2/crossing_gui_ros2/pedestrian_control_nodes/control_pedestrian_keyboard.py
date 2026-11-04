@@ -124,6 +124,8 @@ class PedestrianControlNode(Node):
         self.szenario_in_progress = False
         self.szenario_id = 0
 
+        self.log_running = False
+
         # ========== Initialize OTHER things: ==========
         # Size of the speedchange on button push:
         self.deltaspeed = DELTASPEED
@@ -313,6 +315,7 @@ class PedestrianControlNode(Node):
                 self.get_logger().error(f"Logger service request failed: {exc}")
                 return
 
+            self.log_running = not self.log_running
             if on_success is not None:
                 on_success()
 
@@ -353,11 +356,16 @@ class PedestrianControlNode(Node):
             self.pedestrian.y_speed = 0.0
         elif button.isnumeric():
             scenario_id = int(button)
-            self.start_log_callback(
-                lambda: self.reset_button_callback(
+            if self.log_running:
+                self.reset_button_callback(
                     lambda: self.start_scenario(scenario_id)
                 )
-            )
+            else:
+                self.start_log_callback(
+                    lambda: self.reset_button_callback(
+                        lambda: self.start_scenario(scenario_id)
+                    )
+                )
 
     def callback_simulation_output(self, msg: SimulationOutput) -> None:
         """Callback function for the 'simulation/output' subscriber."""

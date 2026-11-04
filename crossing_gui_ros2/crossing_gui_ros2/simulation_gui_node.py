@@ -28,7 +28,7 @@ from rclpy.node import Node
 # Import ROS2 message definitions:
 from crossing_gui_ros2_interfaces.msg import SimulationOutput
 from crossing_gui_ros2_interfaces.msg import Log
-from std_msgs.msg import String
+from std_msgs.msg import String, Bool
 
 # Import ROS2 service definitions:
 from crossing_gui_ros2_interfaces.srv import GetGuiParam
@@ -286,6 +286,7 @@ class SimulationGuiNode(Node):
         # Subscribers:
         self.is_joy_control = False
         self.subscriber_simulation_output = self.create_subscription(SimulationOutput, 'simulation/output', self.callback_simulation_output, 10)
+        self.subscriber_log_state = self.create_subscription(Bool, 'logstate', self.callback_logstate, 10)
 
         # Publishers:
         self.publisher_log = self.create_publisher(Log, 'simulation/output/log', 10)
@@ -385,6 +386,8 @@ class SimulationGuiNode(Node):
         self.vehicle.setyacceleration(msg.vehicle_y_acceleration)
         self.vehicle.setdisplaymessage(msg.vehicle_displaymessage)
 
+    def callback_logstate(self, msg):
+        self.log_running = msg.data
 
     def service_callback_getguiparam(self, request, response):
         """
@@ -681,7 +684,6 @@ class SimulationGuiNode(Node):
                         self.publish_button_event("reset")
                     elif self.start_log.is_controller_button_clicked(ui_pos):
                         self.publish_button_event("log")
-                        self.log_running = not self.log_running
                     else:
                         for i, button in enumerate(self.pedmotion_buttons):
                             if button.is_controller_button_clicked(ui_pos):
