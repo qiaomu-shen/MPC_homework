@@ -333,46 +333,47 @@ class PedestrianControlNode(Node):
         self.scenario_start_time = time.monotonic()
         self.scenario_completion_since = None
 
-    def button_event(self, msg):
-        button = msg.data
+    def reset_and_start_scenario(self, scenario_id: int) -> None:
+        self.reset_button_callback(lambda: self.start_scenario(scenario_id))
 
-        if button == "escape":
-            self.running_flag = False
-        elif button == "reset":
-            self.reset_button_callback()
-        elif button == "log":
-            self.start_log_callback()
-        elif button == "up":
-            self.pedestrian.y_speed -= DELTASPEED
-        elif button == "down":
-            self.pedestrian.y_speed += DELTASPEED
-        elif button == "q":
-            self.pedestrian.intention = 0.0
-        elif button == "w":
-            self.pedestrian.intention = 0.5
-        elif button == "e":
-            self.pedestrian.intention = 1.0
-        elif button == "a":
-            self.pedestrian.y_speed = -1.0
-        elif button == "s":
-            self.pedestrian.y_speed = -1.5
-        elif button == "d":
-            self.pedestrian.y_speed = -2.0
-        elif button == "space":
-            self.pedestrian.x_speed = 0.0
-            self.pedestrian.y_speed = 0.0
+    def start_logging_then_scenario(self, scenario_id: int) -> None:
+        self.start_log_callback(
+            lambda: self.reset_and_start_scenario(scenario_id)
+        )
+
+    def adjust_pedestrian_speed(self, delta: float) -> None:
+        self.pedestrian.y_speed += delta
+
+    def stop_pedestrian(self) -> None:
+        self.pedestrian.x_speed = 0.0
+        self.pedestrian.y_speed = 0.0
+
+    def button_event(self, msg: String) -> None:
+        button = msg.data
+        button_actions: dict[str, Callable[[], None]] = {
+            "escape": lambda: setattr(self, "running_flag", False),
+            "reset": self.reset_button_callback,
+            "log": self.start_log_callback,
+            "up": lambda: self.adjust_pedestrian_speed(-DELTASPEED),
+            "down": lambda: self.adjust_pedestrian_speed(DELTASPEED),
+            "q": lambda: setattr(self.pedestrian, "intention", 0.0),
+            "w": lambda: setattr(self.pedestrian, "intention", 0.5),
+            "e": lambda: setattr(self.pedestrian, "intention", 1.0),
+            "a": lambda: setattr(self.pedestrian, "y_speed", -1.0),
+            "s": lambda: setattr(self.pedestrian, "y_speed", -1.5),
+            "d": lambda: setattr(self.pedestrian, "y_speed", -2.0),
+            "space": self.stop_pedestrian,
+        }
+        action = button_actions.get(button)
+        if action is not None:
+            action()
         elif button.isnumeric():
             scenario_id = int(button)
             if self.log_running:
-                self.reset_button_callback(
-                    lambda: self.start_scenario(scenario_id)
-                )
+                self.reset_and_start_scenario(scenario_id)
             else:
-                self.start_log_callback(
-                    lambda: self.reset_button_callback(
-                        lambda: self.start_scenario(scenario_id)
-                    )
-                )
+                self.start_logging_then_scenario(scenario_id)
+
     def callback_log_state(self, msg: Bool) -> None:
         self.log_running = msg.data
 
