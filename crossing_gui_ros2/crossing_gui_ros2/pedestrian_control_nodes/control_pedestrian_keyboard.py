@@ -395,7 +395,9 @@ class PedestrianControlNode(Node):
         self.pedestrian_speed_input_message.pedestrian_intention = (
             self.pedestrian.intention
         )
-        self.pedestrian_speed_input_message.pedestrian_displaymessage = "Intention: "
+        self.pedestrian_speed_input_message.pedestrian_displaymessage = (
+            f"Intention: {self.pedestrian.intention:.2f}"
+        )
 
         # Publish the message into 'Move_Pedestrian_with_arrows' topic:
         self.publisher_pedestrian_speed_input.publish(
