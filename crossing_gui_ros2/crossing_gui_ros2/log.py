@@ -19,7 +19,6 @@ TODOs in case of change:
 import sys
 import time
 import os
-import math
 import numpy as np
 import scipy.io
 from pathlib import Path    # for the save path
@@ -36,7 +35,6 @@ plt.title(r'ABC123 vs $\mathrm{ABC123}^{123}$')
 # Import ROS2:
 import rclpy
 from rclpy.node import Node
-from rcl_interfaces.msg import ParameterDescriptor # for declaring parameters
 from std_msgs.msg import Bool
 
 from crossing_gui_ros2.simulation_node_functions.create_parameters import DeclareSimulationParameters
