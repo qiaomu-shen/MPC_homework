@@ -305,7 +305,8 @@ class PedestrianControlNode(Node):
                 self.scenario_in_progress = False
                 self.scenario_id = 0
                 self.scenario_completion_since = None
-                self.start_log_callback()
+                if self.log_running:
+                    self.start_log_callback()
         else:
             self.scenario_completion_since = None
 
