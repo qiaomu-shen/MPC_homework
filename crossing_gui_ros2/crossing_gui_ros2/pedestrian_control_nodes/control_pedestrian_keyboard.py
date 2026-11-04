@@ -43,7 +43,7 @@ from std_srvs.srv import Empty
 
 # ROS2 message and service definitions:
 from crossing_gui_ros2_interfaces.msg import PedestrianSpeedInputMsg, SimulationOutput
-from std_msgs.msg import String
+from std_msgs.msg import Bool, String
 
 # ================= Constants: =================
 # Size of the speedchange on button push:
@@ -91,6 +91,9 @@ class PedestrianControlNode(Node):
             callback_group=self.callback_group1,
         )
         self.subscriber_button_events = self.create_subscription(String, 'keyboard/button_pressed', self.button_event, 10)
+        self.subscriber_log_state = self.create_subscription(
+            Bool, "logstate", self.callback_log_state, 10
+        )
 
         # Service client:
         self.callback_group = ReentrantCallbackGroup()
@@ -315,7 +318,6 @@ class PedestrianControlNode(Node):
                 self.get_logger().error(f"Logger service request failed: {exc}")
                 return
 
-            self.log_running = not self.log_running
             if on_success is not None:
                 on_success()
 
@@ -366,6 +368,8 @@ class PedestrianControlNode(Node):
                         lambda: self.start_scenario(scenario_id)
                     )
                 )
+    def callback_log_state(self, msg: Bool) -> None:
+        self.log_running = msg.data
 
     def callback_simulation_output(self, msg: SimulationOutput) -> None:
         """Callback function for the 'simulation/output' subscriber."""
