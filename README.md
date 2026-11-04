@@ -128,10 +128,12 @@ The GUI window will show up:
 
 The upper part is the current simulation scene.
 
-In the lower part, the "Pedestrain keyboard control", there are three main functions:
-- **Reset** button to reset the scene
+In the lower part, the "Pedestrain keyboard control", these are the main functions:
+- **Reset** button to reset the scene.
 - **Start LOG** to start recording of the scene. Afterwards the plot is safed into the workspace (ros2_ws/src/results/documentation/plots/plot_xxx.pdf).
 - The six **blue buttons** can be used to simulate different scenarios of the crossing. Each scenario also automatically starts a log and saves the plot when it is finished.
+- Using the keys shown in the GUI, the pedestrian speed and intention value can be set manually.
+- The window can be closed by pressing Escape.
 
 Hints:
 - The logging node needs a few seconds after its service has been called. Please be patient and wait until a message is shown in the console or the text on the loggin button changed.
