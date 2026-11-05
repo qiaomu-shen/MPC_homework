@@ -19,7 +19,6 @@ TODOs in case of change:
 import sys
 import time
 import os
-import math
 import numpy as np
 import scipy.io
 from pathlib import Path    # for the save path
@@ -36,7 +35,7 @@ plt.title(r'ABC123 vs $\mathrm{ABC123}^{123}$')
 # Import ROS2:
 import rclpy
 from rclpy.node import Node
-from rcl_interfaces.msg import ParameterDescriptor # for declaring parameters
+from std_msgs.msg import Bool
 
 from crossing_gui_ros2.simulation_node_functions.create_parameters import DeclareSimulationParameters
 
@@ -64,7 +63,7 @@ class LogNode(Node):
         self.subscriber_simulation_output = self.create_subscription(SimulationOutput, 'simulation/output', self.callback_simulation_output, 10)
 
         # Publishers:
-        # ---
+        self.publisher_log_status = self.create_publisher(Bool, 'logstate', 10)
 
         # Services:
         # Service to start the logging:
@@ -112,6 +111,9 @@ class LogNode(Node):
     def timer_callback(self):
 
         self.i += 1
+        status_msg = Bool()
+        status_msg.data = self.log_started
+        self.publisher_log_status.publish(status_msg)
 
 
 

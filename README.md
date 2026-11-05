@@ -120,15 +120,24 @@ source install/setup.bash
 ros2 launch crossing_gui_ros2 start_simulation_launch.py
 ```
 
-Two windows will show up. The simulation consisting of a car and a pedestrain and a control panel. They are shown in the following picture. 
-Using "rqt_graph" the connections between the nodes can be seen. 
+The GUI window will show up:
 
 <div align="center">
 <img src="readmeImg/Simulation_Crossing.png" alt="Simulation Crossing" width="75%">
 </div>
 
-In the "Pedestrain keyboard control" there are three main functions. **Reset** button to reset the scene. **Start LOG** to start recording of the scene. Afterwards the plot is safed into the workspace (ros2_ws/src/results/documentation/plots/plot_xxx.pdf).
-The six **blue buttons** can be used to simulate different scenarios of the crossing. 
+The upper part is the current simulation scene.
+
+In the lower part, the "Pedestrain keyboard control", these are the main functions:
+- **Reset** button to reset the scene.
+- **Start LOG** to start recording of the scene. Afterwards the plot is safed into the workspace (ros2_ws/src/results/documentation/plots/plot_xxx.pdf).
+- The six **blue buttons** can be used to simulate different scenarios of the crossing. Each scenario also automatically starts a log and saves the plot when it is finished.
+- Using the keys shown in the GUI, the pedestrian speed and intention value can be set manually.
+- The window can be closed by pressing Escape.
+
+Hints:
+- The logging node needs a few seconds after its service has been called. Please be patient and wait until a message is shown in the console or the text on the loggin button changed.
+- Using "rqt_graph" the connections between the nodes can be seen. Look up the ROS tutorial on how to use rqt_graph.
 
 ## Structure
 The following graphic shows the structure of the ROS environment. i.e. how the nodes (blue background) are connected and interact with each other. 
