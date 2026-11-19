@@ -669,6 +669,7 @@ class SimulationGuiNode(Node):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
+                self.publish_button_event(pygame.key.name(pygame.K_ESCAPE))
             elif event.type == pygame.VIDEORESIZE:
                 self.resize_window(event.w, event.h)
             elif event.type == pygame.KEYDOWN:
