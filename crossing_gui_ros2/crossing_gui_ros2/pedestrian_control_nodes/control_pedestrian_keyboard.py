@@ -414,24 +414,22 @@ class PedestrianControlNode(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-    pedestrian_control_node = None
-    executor = None
+    pedestrian_control_node = PedestrianControlNode()
+    executor = MultiThreadedExecutor()
 
     try:
-        pedestrian_control_node = PedestrianControlNode()
-        executor = MultiThreadedExecutor()
         executor.add_node(pedestrian_control_node)
         while rclpy.ok() and pedestrian_control_node.running_flag:
             executor.spin_once(timeout_sec=0.1)
         if not pedestrian_control_node.running_flag:
             pedestrian_control_node.get_logger().info("Shutdown")
+    except KeyboardInterrupt:
+        pass
     finally:
         try:
-            if pedestrian_control_node is not None:
-                if executor is not None:
-                    executor.remove_node(pedestrian_control_node)
-                    executor.shutdown()
-                pedestrian_control_node.destroy_node()
+            executor.remove_node(pedestrian_control_node)
+            executor.shutdown()
+            pedestrian_control_node.destroy_node()
         finally:
             if rclpy.ok():
                 rclpy.shutdown()

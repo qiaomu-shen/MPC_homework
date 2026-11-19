@@ -702,6 +702,8 @@ def main(args=None):
             rclpy.spin_once(simulation_gui_node, timeout_sec=0.1)
         if not simulation_gui_node.running:
             simulation_gui_node.get_logger().info("Shutdown")
+    except KeyboardInterrupt:
+        pass
     finally:
         try:
             pygame.quit()

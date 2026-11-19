@@ -365,19 +365,20 @@ class LogNode(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-
     log_node = LogNode()
 
-    rclpy.spin(log_node)
-
-    # Destroy the node explicitly
-    # (optional - otherwise it will be done automatically
-    # when the garbage collector destroys the node object)
-
-
-    # Node will be destroyed upon saving request aswell!
-    log_node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(log_node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        # Destroy the node explicitly
+        # (optional - otherwise it will be done automatically
+        # when the garbage collector destroys the node object)
+        # Node will be destroyed upon saving request aswell!
+        log_node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':

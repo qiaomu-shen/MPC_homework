@@ -212,11 +212,16 @@ class DecisionMakingNode(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-
     decision_making_node_instance = DecisionMakingNode()
-    rclpy.spin(decision_making_node_instance)
-    decision_making_node_instance.destroy_node()
-    rclpy.shutdown()
+
+    try:
+        rclpy.spin(decision_making_node_instance)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        decision_making_node_instance.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == "__main__":

@@ -102,18 +102,21 @@ class VehiclePublisher(Node):
 def main(args=None):
     # Initialize ROS Client Library for the Python language:
     rclpy.init(args=args)
-
     executor = SingleThreadedExecutor()
-
     vehicle_publisher = VehiclePublisher()
-
-    rclpy.spin(vehicle_publisher, executor=executor)
-
-    # Destroy the node explicitly
-    # (optional - otherwise it will be done automatically
-    # when the garbage collector destroys the node object)
-    vehicle_publisher.destroy_node()
-    rclpy.shutdown()
+    
+    try:
+        executor.add_node(vehicle_publisher)
+        while rclpy.ok():
+            executor.spin_once(timeout_sec=0.1)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        executor.remove_node(vehicle_publisher)
+        executor.shutdown()
+        vehicle_publisher.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 if __name__ == "__main__":
     main()
