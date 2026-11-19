@@ -24,7 +24,9 @@ from .pedestrian_class_definition import Pedestrian
 # Constants:
 TIMER_PERIOD = 0.2
 PREDICTION_HORIZON = 10
-Index = 0
+
+VEHICLE_ACCELERATION_MAX = 1.5
+VEHICLE_ACCELERATION_MIN = -6
 
 class DecisionMakingNode(Node):
     def __init__(self):
@@ -175,22 +177,21 @@ class DecisionMakingNode(Node):
     
     def simple_controller_and_publish(self):
             
-            
         # Simple P controller to keep the desired velocity.
         if self.Index == 0:
             Kp = 0.5
             vehicle_input = Kp * (0.0 - self.vehicle.x_speed)
-            vehicle_input = max(-6, min(vehicle_input, 1.5)) # deceleration limits
+            vehicle_input = max(VEHICLE_ACCELERATION_MIN, min(vehicle_input, VEHICLE_ACCELERATION_MAX)) # deceleration limits
                 
         elif self.Index == 1:
             Kp = 0.3
             vehicle_input = Kp * (0.0 - self.vehicle.x_speed)
-            vehicle_input = max(-6, min(vehicle_input, 1.5)) # deceleration limits
+            vehicle_input = max(VEHICLE_ACCELERATION_MIN, min(vehicle_input, VEHICLE_ACCELERATION_MAX)) # deceleration limits
 
         elif self.Index == 2:
             Kp = 0.4
             vehicle_input = Kp * (8.0 - self.vehicle.x_speed)
-            vehicle_input = max(-6, min(vehicle_input, 1.5)) # acceleration limits
+            vehicle_input = max(VEHICLE_ACCELERATION_MIN, min(vehicle_input, VEHICLE_ACCELERATION_MAX)) # acceleration limits
         else:
             vehicle_input = 0.0
         
