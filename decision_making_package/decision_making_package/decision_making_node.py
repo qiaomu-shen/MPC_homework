@@ -49,13 +49,10 @@ class DecisionMakingNode(Node):
         self.timer = self.create_timer(TIMER_PERIOD, self.timer_callback)
 
         # Initialize the vehicle and pedestrian objects: 
-        self.vehicle_collision_radius = 3.0
-        self.pedestrian_personal_space_radius = 0.5
         # Values are overwritten from simulation output once started
         self.vehicle = Vehicle(initial_displaymessage="decision node init")
         self.pedestrian = Pedestrian(initial_displaymessage="decision node init", TIMER_PERIOD=TIMER_PERIOD)
 
-        self.is_there_a_pedestrian = False
         self.Index = 0
 
         self.get_logger().info("Decision making node ready")
@@ -123,7 +120,6 @@ class DecisionMakingNode(Node):
             if num_pedestrians > 1:
                 # Pedestrian crossing and at least 1 pedestrian data are available.
                 # We assume that the first pedestrian in the list is the relevant one.
-                self.is_there_a_pedestrian = True
 
                  # Vector from vehicle to pedestrian:
                 r_ped_0 = np.array([ped_list.pedestrian_states[1].position[0],
