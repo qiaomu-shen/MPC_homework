@@ -110,7 +110,7 @@ class PedestrianControlNode(Node):
         )
         # Wait for the service to be available
         while not self.start_log_client.wait_for_service(timeout_sec=1.0):
-            self.get_logger().info("service not available, waiting again...")
+            self.get_logger().info("Log service not available, waiting again...")
 
         # Create Pedestrian object to store pedestrian related information:
         self.pedestrian = Pedestrian(

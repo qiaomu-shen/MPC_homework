@@ -43,18 +43,20 @@ class DecisionMakingNode(Node):
         self.ehmi_decision_result_message= EhmiDecisionResult()
         self.ehmi_decision_result_message.vehicle_acceleration_desired = 0.0 # float64
 
+        self.state_data_received = False
         self.timer = self.create_timer(TIMER_PERIOD, self.timer_callback)
 
         # Initialize the vehicle and pedestrian objects: 
-        self.vehicle = Vehicle(5.0, 0.0, 0.0, 10.0, 0.0, 0.0, "decision node init")
-        self.pedestrian = Pedestrian(40.0, 0.0, 0.0, 15.0, 0.0, 0.0, 0.0, "decision node init", TIMER_PERIOD)
-        
-
         self.vehicle_collision_radius = 3.0
         self.pedestrian_personal_space_radius = 0.5
+        # Values are overwritten from simulation output once started
+        self.vehicle = Vehicle(initial_displaymessage="decision node init")
+        self.pedestrian = Pedestrian(initial_displaymessage="decision node init", TIMER_PERIOD=TIMER_PERIOD)
 
         self.is_there_a_pedestrian = False
         self.Index = 0
+
+        self.get_logger().info("Decision making node ready")
 
 
     def pedestrian_intention_state_list_callback(self, ped_list: PedestrianIntentionStateList) -> None:
@@ -112,6 +114,9 @@ class DecisionMakingNode(Node):
                                             v_veh_1[0],     # xd
                                             r_veh_1[1],     # y
                                             v_veh_1[1] ])   # yd
+            if not self.state_data_received:
+                self.get_logger().info("Received simulation data for the first time, starting control")
+                self.state_data_received = True
 
             if num_pedestrians > 1:
                 # Pedestrian crossing and at least 1 pedestrian data are available.
@@ -195,8 +200,12 @@ class DecisionMakingNode(Node):
 
 
     def timer_callback(self):
-        # HERE IS THE CONTROLLER:
-        self.simple_controller_and_publish()
+        if self.state_data_received:
+            # HERE IS THE CONTROLLER:
+            self.simple_controller_and_publish()
+        else:
+            # Wait after init until data has been received, avoid starting control with invalid data
+            return
         
 
 
