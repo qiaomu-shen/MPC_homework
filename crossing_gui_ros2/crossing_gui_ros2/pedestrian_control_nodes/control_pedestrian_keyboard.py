@@ -114,10 +114,10 @@ class PedestrianControlNode(Node):
 
         # Create Pedestrian object to store pedestrian related information:
         self.pedestrian = Pedestrian(
-            initial_x_position=self.get_parameter("pedestrian_initial_x").value,
-            initial_y_position=self.get_parameter("pedestrian_initial_y").value,
-            pedestrian_crossing_x=self.get_parameter("pedestrian_crossing_x").value,
-            road_y=self.get_parameter("road_y").value,
+            initial_x_position=self.get_parameter("pedestrian_initial_x").get_parameter_value().double_value,
+            initial_y_position=self.get_parameter("pedestrian_initial_y").get_parameter_value().double_value,
+            pedestrian_crossing_x=self.get_parameter("pedestrian_crossing_x").get_parameter_value().double_value,
+            road_y=self.get_parameter("road_y").get_parameter_value().double_value,
         )
         self.vehicle = Vehicle()
 

@@ -53,12 +53,12 @@ class SimulationNode(Node):
         parameter_declarator.declare_parameters_for_simulation_node()
 
         # Initialize vehicle and pedestrian states:
-        self.vehicle = Vehicle(initial_x_position=self.get_parameter('vehicle_initial_x').value,
-                               initial_y_position=self.get_parameter('vehicle_initial_y').value,
-                               initial_x_speed=self.get_parameter('vehicle_initial_x_speed').value,
-                               initial_y_speed=self.get_parameter('vehicle_initial_y_speed').value)
-        self.pedestrian = Pedestrian(initial_x_position=self.get_parameter('pedestrian_initial_x').value,
-                                     initial_y_position=self.get_parameter('pedestrian_initial_y').value)
+        self.vehicle = Vehicle(initial_x_position=self.get_parameter('vehicle_initial_x').get_parameter_value().double_value,
+                               initial_y_position=self.get_parameter('vehicle_initial_y').get_parameter_value().double_value,
+                               initial_x_speed=self.get_parameter('vehicle_initial_x_speed').get_parameter_value().double_value,
+                               initial_y_speed=self.get_parameter('vehicle_initial_y_speed').get_parameter_value().double_value)
+        self.pedestrian = Pedestrian(initial_x_position=self.get_parameter('pedestrian_initial_x').get_parameter_value().double_value,
+                                     initial_y_position=self.get_parameter('pedestrian_initial_y').get_parameter_value().double_value)
 
         # State update frequency:
         self.timer_period = 0.01  # seconds

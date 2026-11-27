@@ -242,19 +242,19 @@ class SimulationGuiNode(Node):
         parameter_declarator.declare_parameters_for_simulation_gui_node()
 
         # Get parameters from ROS2 parameter server:
-        self.getlogger_enable_gui = self.get_parameter('getlogger_enable_gui').value
+        self.getlogger_enable_gui = self.get_parameter('getlogger_enable_gui').get_parameter_value().bool_value
 
         # Initialize fps:
         timer_period = 1 / FPS
         self.timer = self.create_timer(timer_period, self.timer_callback)
 
         # Initialize window:
-        self.pixel_per_meter = self.get_parameter('pixel_per_meter').value
+        self.pixel_per_meter = self.get_parameter('pixel_per_meter').get_parameter_value().integer_value
         self.logical_window_width = max(
-            1, int(self.meter2pixel(self.get_parameter('window_width').value))
+            1, self.meter2pixel(self.get_parameter('window_width').get_parameter_value().double_value)
         )
         self.logical_window_height = max(
-            1, int(self.meter2pixel(self.get_parameter('window_height').value))
+            1, self.meter2pixel(self.get_parameter('window_height').get_parameter_value().double_value)
         )
         initial_size = (
             max(self.logical_window_width, MIN_WINDOW_WIDTH),
@@ -299,9 +299,9 @@ class SimulationGuiNode(Node):
         self.all_objects = pygame.sprite.Group()
 
         # Pedestrian setup:
-        self.pedestrian = Object("walkingperson.png", self.meter2pixel(self.get_parameter("pedestrian_size").value), self.pixel_per_meter)
-        self.pedestrian.setx(self.get_parameter('pedestrian_initial_x').value) # [m]
-        self.pedestrian.sety(self.get_parameter('pedestrian_initial_y').value) # [m]
+        self.pedestrian = Object("walkingperson.png", self.meter2pixel(self.get_parameter("pedestrian_size").get_parameter_value().double_value))
+        self.pedestrian.setx(self.get_parameter('pedestrian_initial_x').get_parameter_value().double_value) # [m]
+        self.pedestrian.sety(self.get_parameter('pedestrian_initial_y').get_parameter_value().double_value) # [m]
         self.pedestrian.setdisplaymessage('stopping')
         self.pedestrian.setxspeed(0.0) # [m/s]
         self.pedestrian.setyspeed(0.0) # [m/s]
@@ -309,12 +309,12 @@ class SimulationGuiNode(Node):
         self.pedestrian.setonborder(False)
 
         # Vehicle setup:
-        self.vehicle = Object('vehicle.png', self.meter2pixel(self.get_parameter("vehicle_length").value), self.pixel_per_meter)
-        self.vehicle.setx(self.get_parameter('vehicle_initial_x').value) # [m]
-        self.vehicle.sety(self.get_parameter('vehicle_initial_y').value) # [m]
+        self.vehicle = Object('vehicle.png', self.meter2pixel(self.get_parameter("vehicle_length").get_parameter_value().double_value))
+        self.vehicle.setx(self.get_parameter('vehicle_initial_x').get_parameter_value().double_value) # [m]
+        self.vehicle.sety(self.get_parameter('vehicle_initial_y').get_parameter_value().double_value) # [m]
         self.vehicle.setdisplaymessage('driving')
-        self.vehicle.setxspeed(self.get_parameter("vehicle_initial_x_speed").value) # [m/s]
-        self.vehicle.setyspeed(self.get_parameter("vehicle_initial_y_speed").value) # [m/s]
+        self.vehicle.setxspeed(self.get_parameter("vehicle_initial_x_speed").get_parameter_value().double_value) # [m/s]
+        self.vehicle.setyspeed(self.get_parameter("vehicle_initial_y_speed").get_parameter_value().double_value) # [m/s]
         self.all_objects.add(self.vehicle)
 
         # Road rectangle setup:
@@ -330,8 +330,8 @@ class SimulationGuiNode(Node):
         self.draw_simulation_background(self.sim_background)
         self.draw_keyboard_ui()
 
-    def meter2pixel(self, meter):
-        return meter*self.pixel_per_meter
+    def meter2pixel(self, meter:float) -> int:
+        return int(meter*self.pixel_per_meter)
 
     def calculate_simulation_viewport(self):
         display_width, display_height = self.display_surface.get_size()
@@ -559,7 +559,7 @@ class SimulationGuiNode(Node):
             self.sim_surface,
             BLACK,
             (self.meter2pixel(self.pedestrian.getx()), self.meter2pixel(self.pedestrian.gety())),
-            self.meter2pixel(self.get_parameter("pedestrian_personal_space_radius").value),
+            self.meter2pixel(self.get_parameter("pedestrian_personal_space_radius").get_parameter_value().double_value),
             1,
         )
         pygame.draw.circle(

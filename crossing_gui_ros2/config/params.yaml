@@ -24,7 +24,7 @@ simulation_gui_node:
   ros__parameters:
     window_width: 60.0 # [m]
     window_height: 20.0 # [m]
-    pixel_per_meter: 35.0 # [pixel]
+    pixel_per_meter: 20 # [pixel]
     getlogger_enable_gui: False # False: no logging on console
 
     pedestrian_crossing_x:    *shared_pedestrian_crossing_x

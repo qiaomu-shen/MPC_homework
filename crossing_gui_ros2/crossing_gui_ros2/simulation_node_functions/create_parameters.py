@@ -37,6 +37,7 @@ but you assign it a type as integer, than still the parameter will be declared a
 from rcl_interfaces.msg import ParameterDescriptor
 from rcl_interfaces.msg import IntegerRange
 from rcl_interfaces.msg import FloatingPointRange
+from rcl_interfaces.msg import ParameterType
 
 from rclpy.exceptions import ParameterNotDeclaredException
 
@@ -51,14 +52,14 @@ class DeclareSimulationParameters():
         self.get_parameter_function = get_parameter_function
 
     def declare_window_width(self):
-        window_width_range              = IntegerRange()
-        window_width_range.from_value   = 1
-        window_width_range.to_value     = 10000
-        window_width_range.step         = 1
+        window_width_range              = FloatingPointRange()
+        window_width_range.from_value   = 1.0
+        window_width_range.to_value     = 10000.0
+        window_width_range.step         = 1.0
         descriptor_window_width = ParameterDescriptor(
             name                    = 'window_width',
-            type                    = 3,
-            description             = 'Simulation window width in pixel.',
+            type                    = ParameterType.PARAMETER_DOUBLE,
+            description             = 'Simulation window width in meters.',
             additional_constraints  = 'None',
             read_only               = True,
             dynamic_typing          = False,
@@ -69,14 +70,14 @@ class DeclareSimulationParameters():
                                         descriptor  = descriptor_window_width)
 
     def declare_window_height(self):
-        window_height_range             = IntegerRange()
-        window_height_range.from_value  = 1
-        window_height_range.to_value    = 10000
-        window_height_range.step        = 1
+        window_height_range             = FloatingPointRange()
+        window_height_range.from_value  = 1.0
+        window_height_range.to_value    = 10000.0
+        window_height_range.step        = 1.0
         descriptor_window_height = ParameterDescriptor(
             name                    = 'window_height',
-            type                    = 3,
-            description             = 'Simulation window height in pixel.',
+            type                    = ParameterType.PARAMETER_DOUBLE,
+            description             = 'Simulation window height in meters.',
             additional_constraints  = 'None',
             read_only               = True,
             dynamic_typing          = False,
@@ -93,7 +94,7 @@ class DeclareSimulationParameters():
         pixel_per_meter_range.step          = 1
         descriptor_pixel_per_meter = ParameterDescriptor(
             name                    = 'pixel_per_meter',
-            type                    = 3,
+            type                    = ParameterType.PARAMETER_INTEGER,
             description             = 'This amount of pixel on the screen is representing 1 meter in real world.',
             additional_constraints  = 'None',
             read_only               = True,
@@ -101,13 +102,13 @@ class DeclareSimulationParameters():
             integer_range           = (pixel_per_meter_range,)
         )
         self.declare_parameter_function(name    = 'pixel_per_meter',
-                                        value        = 30.0,
+                                        value        = 30,
                                         descriptor   = descriptor_pixel_per_meter)
 
     def declare_getlogger_enable_gui(self):
         descriptor_getlogger_enable_gui = ParameterDescriptor(
             name                    = 'getlogger_enable_gui',
-            type                    = 1,
+            type                    = ParameterType.PARAMETER_BOOL,
             description             = 'Enables the get_logger() function to post infos in the terminal.',
             additional_constraints  = 'boolean: True or False',
             read_only               = True,
@@ -120,7 +121,7 @@ class DeclareSimulationParameters():
     def declare_getlogger_enable_vehcontrol(self):
         descriptor_getlogger_enable_vehcontrol = ParameterDescriptor(
             name                    = 'getlogger_enable_vehcontrol',
-            type                    = 1,
+            type                    = ParameterType.PARAMETER_BOOL,
             description             = 'Enables the get_logger() function to post infos in the terminal.',
             additional_constraints  = 'boolean: True or False',
             read_only               = True,
@@ -169,7 +170,7 @@ class DeclareSimulationParameters():
         vehicle_collision_radius_range.step         = 0.001
         descriptor_vehicle_collision_radius = ParameterDescriptor(
             name                    = 'vehicle_collision_radius',
-            type                    = 3,
+            type                    = ParameterType.PARAMETER_DOUBLE,
             description             ='The radius of the area which represents the vehicle in the simulation.',
             additional_constraints  = '-',
             read_only               = True,
@@ -187,7 +188,7 @@ class DeclareSimulationParameters():
         collision_radius_range.step         = 0.001
         descriptor_pedestrian_personal_space_radius = ParameterDescriptor(
             name                    = 'pedestrian_personal_space_radius',
-            type                    = 3,
+            type                    = ParameterType.PARAMETER_DOUBLE,
             description             ='The vehicle should keep this distance to the pedestrian.',
             additional_constraints  = '-',
             read_only               = True,
@@ -205,7 +206,7 @@ class DeclareSimulationParameters():
         except ParameterNotDeclaredException as e:
             descriptor_vehicle_initial_x    = ParameterDescriptor(
                 name                        = 'vehicle_initial_x',
-                type                        = 3,
+                type                        = ParameterType.PARAMETER_DOUBLE,
                 description                 = 'The initial x coordinate of the vehicle in meter',
                 additional_constraints      = 'Should be less than the pedestrian x position.',
                 read_only                   = True,
@@ -218,7 +219,7 @@ class DeclareSimulationParameters():
             vehicle_initial_x_range.step        = 0.01
             descriptor_vehicle_initial_x = ParameterDescriptor(
                 name                    = 'vehicle_initial_x',
-                type                    = 3,
+                type                    = ParameterType.PARAMETER_DOUBLE,
                 description             = 'The initial x coordinate of the vehicle in meter',
                 additional_constraints  = 'Should be less than the pedestrian x position.',
                 read_only               = True,
@@ -237,7 +238,7 @@ class DeclareSimulationParameters():
         except ParameterNotDeclaredException as e:
             descriptor_vehicle_initial_y    = ParameterDescriptor(
                 name                        = 'vehicle_initial_y',
-                type                        = 3,
+                type                        = ParameterType.PARAMETER_DOUBLE,
                 description                 = 'The initial y coordinate of the vehicle in meter',
                 additional_constraints      = 'Should be less than the window height.',
                 read_only                   = True,
@@ -250,7 +251,7 @@ class DeclareSimulationParameters():
             vehicle_initial_y_range.step        = 0.01
             descriptor_vehicle_initial_y = ParameterDescriptor(
                 name                    = 'vehicle_initial_y',
-                type                    = 3,
+                type                    = ParameterType.PARAMETER_DOUBLE,
                 description             = 'The initial y coordinate of the vehicle in meter',
                 additional_constraints  = 'Should be less than the window height.',
                 read_only               = True,
@@ -269,7 +270,7 @@ class DeclareSimulationParameters():
         vehicle_initial_x_speed_range.step         = 0.01
         descriptor_vehicle_initial_x_speed = ParameterDescriptor(
             name                    = 'vehicle_initial_x_speed',
-            type                    = 3,
+            type                    = ParameterType.PARAMETER_DOUBLE,
             description             = 'The initial x speed of the vehicle in meter/second',
             additional_constraints  = '-',
             read_only               = True,
@@ -287,7 +288,7 @@ class DeclareSimulationParameters():
         vehicle_initial_y_speed_range.step         = 0.01
         descriptor_vehicle_initial_y_speed = ParameterDescriptor(
             name                    = 'vehicle_initial_y_speed',
-            type                    = 3,
+            type                    = ParameterType.PARAMETER_DOUBLE,
             description             = 'The initial y speed of the vehicle in meter/second',
             additional_constraints  = '-',
             read_only               = True,
@@ -295,7 +296,7 @@ class DeclareSimulationParameters():
             floating_point_range    = (vehicle_initial_y_speed_range,)
             )
         self.declare_parameter_function(name        = 'vehicle_initial_y_speed',
-                                        value       = 0.0, # [m/s] (= 28.8 km/h)
+                                        value       = 0.0, # [m/s]
                                         descriptor  = descriptor_vehicle_initial_y_speed)
 
     def declare_vehicle_length(self):
@@ -305,7 +306,7 @@ class DeclareSimulationParameters():
         vehicle_length_range.step       = 0.01
         descriptor_vehicle_length = ParameterDescriptor(
             name                    = 'vehicle_length',
-            type                    = 3,
+            type                    = ParameterType.PARAMETER_DOUBLE,
             description             = 'The length of the vehicle in meter.',
             additional_constraints  = '-',
             read_only               = True,
@@ -323,7 +324,7 @@ class DeclareSimulationParameters():
         pedestrian_size_range.step       = 0.01
         descriptor_pedestrian_sizeh = ParameterDescriptor(
             name                    = 'pedestrian_size',
-            type                    = 3,
+            type                    = ParameterType.PARAMETER_DOUBLE,
             description             = 'The width of the pedestrian in top view in meter.',
             additional_constraints  = '-',
             read_only               = True,
@@ -418,22 +419,6 @@ class DeclareSimulationParameters():
 
 
     def declare_parameters_for_simulation_gui_node(self):
-        """ 
-            The parameters of this node, copied from YAML file:
-
-            window_width: 1800 # [pixel]
-            window_height: 720 # [pixel]
-            pixel_per_meter: 20 # [pixel]
-            getlogger_enable_gui: False # False: no logging on console
-            pedestrian_crossing_x: 60.0 # [m]
-            collision_radius: 3.0 # [m]
-            vehicle_initial_x: 10.0 # [m]
-            ped_initial_pos_y: 30.0 # [m]
-            road_y: 15.0 # [m]
-            vehicle_length: 5.0 # [m]
-            vehicle_initial_x_speed: 0.0 # [m/s]
-        """
-
         self.declare_window_width()
         self.declare_window_height()
         self.declare_pixel_per_meter()
