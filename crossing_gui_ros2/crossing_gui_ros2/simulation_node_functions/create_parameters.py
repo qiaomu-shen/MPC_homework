@@ -132,36 +132,40 @@ class DeclareSimulationParameters():
                                         descriptor   = descriptor_getlogger_enable_vehcontrol)
 
     def declare_pedestrian_crossing_x(self):
-        try:
-            window_width    = self.get_parameter_function('window_width').value
-            pixel_per_meter = self.get_parameter_function('pixel_per_meter').value
-        except ParameterNotDeclaredException as e:
-            descriptor_pedestrian_crossing_x = ParameterDescriptor(
+        pedestrian_crossing_x_range              = FloatingPointRange()
+        pedestrian_crossing_x_range.from_value   = 0.0
+        pedestrian_crossing_x_range.to_value     = 1.0
+        pedestrian_crossing_x_range.step         = 0.001
+        descriptor_pedestrian_crossing_x = ParameterDescriptor(
             name                    = 'pedestrian_crossing_x',
-            type                    = 3,
-            description             = 'Initial distance of the vehicle from the pedestrian crossing.',
-            additional_constraints  = 'If too large, it could couse problems with the size of the window.',
+            type                    = ParameterType.PARAMETER_DOUBLE,
+            description             = 'The X position of the crossing on screen. Will be multiplied with screen width.',
+            additional_constraints  = 'None',
             read_only               = True,
             dynamic_typing          = False,
+            floating_point_range    = (pedestrian_crossing_x_range,)
             )
-        else:
-            pedestrian_crossing_x_range              = FloatingPointRange()
-            pedestrian_crossing_x_range.from_value   = 0.0
-            pedestrian_crossing_x_range.to_value     = window_width
-            pedestrian_crossing_x_range.step         = 0.1
-            descriptor_pedestrian_crossing_x = ParameterDescriptor(
-                name                    = 'pedestrian_crossing_x',
-                type                    = 3,
-                description             = 'Initial distance of the vehicle from the pedestrian crossing.',
-                additional_constraints  = 'If too large, it could couse problems with the size of the window.',
-                read_only               = True,
-                dynamic_typing          = False,
-                floating_point_range    = (pedestrian_crossing_x_range,)
-                )
-        finally:
-            self.declare_parameter_function(name        = 'pedestrian_crossing_x',
-                                            value       = 80.0,
-                                            descriptor  = descriptor_pedestrian_crossing_x)
+        self.declare_parameter_function(name        = 'pedestrian_crossing_x',
+                                        value       = 0.7,
+                                        descriptor  = descriptor_pedestrian_crossing_x)
+        
+    def declare_road_y(self):
+        road_y_range            = FloatingPointRange()
+        road_y_range.from_value = 0.0
+        road_y_range.to_value   = 1.0
+        road_y_range.step       = 0.001
+        descriptor_road_y = ParameterDescriptor(
+            name                    = 'road_y',
+            type                    = ParameterType.PARAMETER_DOUBLE,
+            description             = 'The Y position of the road centerline on screen. Will be multiplied with screen height.',
+            additional_constraints  = 'None',
+            read_only               = True,
+            dynamic_typing          = False,
+            floating_point_range    = (road_y_range,)
+        )
+        self.declare_parameter_function(name        = 'road_y',
+                                        value       = 0.5,
+                                        descriptor  = descriptor_road_y)
 
     def declare_vehicle_collision_radius(self):
         vehicle_collision_radius_range              = FloatingPointRange()
@@ -202,7 +206,7 @@ class DeclareSimulationParameters():
     def declare_vehicle_initial_x(self):
         try:
             window_width    = self.get_parameter_function('window_width').value
-            pixel_per_meter = self.get_parameter_function('pixel_per_meter').value
+            crossing_x      = self.get_parameter_function('pedestrian_crossing_x').value
         except ParameterNotDeclaredException as e:
             descriptor_vehicle_initial_x    = ParameterDescriptor(
                 name                        = 'vehicle_initial_x',
@@ -214,8 +218,8 @@ class DeclareSimulationParameters():
                 )
         else:
             vehicle_initial_x_range             = FloatingPointRange()
-            vehicle_initial_x_range.from_value  = 0.0
-            vehicle_initial_x_range.to_value    = window_width
+            vehicle_initial_x_range.from_value  = - crossing_x * window_width
+            vehicle_initial_x_range.to_value    = (1.0 - crossing_x) * window_width
             vehicle_initial_x_range.step        = 0.01
             descriptor_vehicle_initial_x = ParameterDescriptor(
                 name                    = 'vehicle_initial_x',
@@ -226,42 +230,40 @@ class DeclareSimulationParameters():
                 dynamic_typing          = False,
                 floating_point_range    = (vehicle_initial_x_range,)
                 )
-        finally:
-            self.declare_parameter_function(name        = 'vehicle_initial_x',
-                                            value       = 1.0,
-                                            descriptor  = descriptor_vehicle_initial_x)
+        self.declare_parameter_function(name        = 'vehicle_initial_x',
+                                        value       = 1.0,
+                                        descriptor  = descriptor_vehicle_initial_x)
 
     def declare_vehicle_initial_y(self):
         try:
             window_height   = self.get_parameter_function('window_height').value
-            pixel_per_meter = self.get_parameter_function('pixel_per_meter').value
+            road_y          = self.get_parameter_function('road_y').value
         except ParameterNotDeclaredException as e:
             descriptor_vehicle_initial_y    = ParameterDescriptor(
                 name                        = 'vehicle_initial_y',
                 type                        = ParameterType.PARAMETER_DOUBLE,
                 description                 = 'The initial y coordinate of the vehicle in meter',
-                additional_constraints      = 'Should be less than the window height.',
+                additional_constraints      = 'Must lie within the vertical window extent relative to the road.',
                 read_only                   = True,
                 dynamic_typing              = False,
                 )
         else:
             vehicle_initial_y_range             = FloatingPointRange()
-            vehicle_initial_y_range.from_value  = 0.0
-            vehicle_initial_y_range.to_value    = window_height
+            vehicle_initial_y_range.from_value  = - (1.0 - road_y) * window_height
+            vehicle_initial_y_range.to_value    = road_y * window_height
             vehicle_initial_y_range.step        = 0.01
             descriptor_vehicle_initial_y = ParameterDescriptor(
                 name                    = 'vehicle_initial_y',
                 type                    = ParameterType.PARAMETER_DOUBLE,
                 description             = 'The initial y coordinate of the vehicle in meter',
-                additional_constraints  = 'Should be less than the window height.',
+                additional_constraints  = 'Must lie within the vertical window extent relative to the road.',
                 read_only               = True,
                 dynamic_typing          = False,
                 floating_point_range    = (vehicle_initial_y_range,)
                 )
-        finally:
-            self.declare_parameter_function(name        = 'vehicle_initial_y',
-                                            value       = 1.0,
-                                            descriptor  = descriptor_vehicle_initial_y)
+        self.declare_parameter_function(name        = 'vehicle_initial_y',
+                                        value       = 1.0,
+                                        descriptor  = descriptor_vehicle_initial_y)
 
     def declare_vehicle_initial_x_speed(self):
         vehicle_initial_x_speed_range              = FloatingPointRange()
@@ -337,77 +339,71 @@ class DeclareSimulationParameters():
 
 
     def declare_pedestrian_initial_x(self):
-        pedestrian_initial_x_range             = FloatingPointRange()
-        pedestrian_initial_x_range.from_value  = 0.0
-        pedestrian_initial_x_range.to_value    = 1000.0
-        pedestrian_initial_x_range.step        = 0.001
-        descriptor_pedestrian_initial_x = ParameterDescriptor(
-            name                    = 'pedestrian_initial_x',
-            type                    = 3,
-            description             = 'Starting x position of the pedestrian.',
-            additional_constraints  = 'None',
-            read_only               = True,
-            dynamic_typing          = False,
-            floating_point_range    = (pedestrian_initial_x_range,)
-        )
+        try:
+            window_width    = self.get_parameter_function('window_width').value
+            crossing_x      = self.get_parameter_function('pedestrian_crossing_x').value
+        except ParameterNotDeclaredException as e:
+            descriptor_pedestrian_initial_x = ParameterDescriptor(
+                name                    = 'pedestrian_initial_x',
+                type                    = ParameterType.PARAMETER_DOUBLE,
+                description             = 'Starting x position of the pedestrian.',
+                additional_constraints  = 'None',
+                read_only               = True,
+                dynamic_typing          = False
+            )
+        else:
+            pedestrian_initial_x_range             = FloatingPointRange()
+            pedestrian_initial_x_range.from_value  = - crossing_x * window_width
+            pedestrian_initial_x_range.to_value    = (1.0 - crossing_x) * window_width
+            pedestrian_initial_x_range.step        = 0.001
+            descriptor_pedestrian_initial_x = ParameterDescriptor(
+                name                    = 'pedestrian_initial_x',
+                type                    = 3,
+                description             = 'Starting x position of the pedestrian.',
+                additional_constraints  = 'None',
+                read_only               = True,
+                dynamic_typing          = False,
+                floating_point_range    = (pedestrian_initial_x_range,)
+            )
         self.declare_parameter_function(name        = 'pedestrian_initial_x',
                                         value       = 35.0,
                                         descriptor  = descriptor_pedestrian_initial_x)
 
     def declare_pedestrian_initial_y(self):
-        pedestrian_initial_y_range             = FloatingPointRange()
-        pedestrian_initial_y_range.from_value  = 0.0
-        pedestrian_initial_y_range.to_value    = 1000.0
-        pedestrian_initial_y_range.step        = 0.001
-        descriptor_pedestrian_initial_y = ParameterDescriptor(
-            name                    = 'pedestrian_initial_y',
-            type                    = 3,
-            description             = 'Starting y position of the pedestrian.',
-            additional_constraints  = 'None',
-            read_only               = True,
-            dynamic_typing          = False,
-            floating_point_range    = (pedestrian_initial_y_range,)
-        )
-        self.declare_parameter_function(name        = 'pedestrian_initial_y',
-                                        value       = 35.0,
-                                        descriptor  = descriptor_pedestrian_initial_y)
-
-    def declare_road_y(self):
         try:
             window_height   = self.get_parameter_function('window_height').value
-            pixel_per_meter = self.get_parameter_function('pixel_per_meter').value
+            road_y          = self.get_parameter_function('road_y').value
         except ParameterNotDeclaredException as e:
-            descriptor_road_y = ParameterDescriptor(
-            name                    = 'road_y',
-            type                    = 3,
-            description             = 'The Y position of the road centerline in meter.',
-            additional_constraints  = 'None',
-            read_only               = True,
-            dynamic_typing          = False,
-        )
+            descriptor_pedestrian_initial_y = ParameterDescriptor(
+                name                    = 'pedestrian_initial_y',
+                type                    = ParameterType.PARAMETER_DOUBLE,
+                description             = 'Starting y position of the pedestrian.',
+                additional_constraints  = 'None',
+                read_only               = True,
+                dynamic_typing          = False
+            )
         else:
-            road_y_range            = FloatingPointRange()
-            road_y_range.from_value = 0.0
-            road_y_range.to_value   = window_height
-            road_y_range.step       = 0.001
-            descriptor_road_y = ParameterDescriptor(
-                name                    = 'road_y',
+            pedestrian_initial_y_range             = FloatingPointRange()
+            pedestrian_initial_y_range.from_value  = - (1.0 - road_y) * window_height
+            pedestrian_initial_y_range.to_value    = road_y * window_height
+            pedestrian_initial_y_range.step        = 0.001
+            descriptor_pedestrian_initial_y = ParameterDescriptor(
+                name                    = 'pedestrian_initial_y',
                 type                    = 3,
-                description             = 'The Y position of the road centerline in meter.',
+                description             = 'Starting y position of the pedestrian.',
                 additional_constraints  = 'None',
                 read_only               = True,
                 dynamic_typing          = False,
-                floating_point_range    = (road_y_range,)
+                floating_point_range    = (pedestrian_initial_y_range,)
             )
-        finally:
-            self.declare_parameter_function(name        = 'road_y',
-                                            value       = 2.0,
-                                            descriptor  = descriptor_road_y)
+        self.declare_parameter_function(name        = 'pedestrian_initial_y',
+                                        value       = 35.0,
+                                        descriptor  = descriptor_pedestrian_initial_y)
             
     def declare_getlogger_enable_pedcontrol(self):
         descriptor_getlogger_enable_pedcontrol = ParameterDescriptor(
             name                    = 'getlogger_enable_pedcontrol',
-            type                    = 1,
+            type                    = ParameterType.PARAMETER_BOOL,
             description             = 'Enables the get_logger() function to post infos in the terminal.',
             additional_constraints  = 'boolean: True or False',
             read_only               = True,

@@ -122,13 +122,29 @@ KEYS_TO_PUBLISH = {
     pygame.K_w,
     pygame.K_e,
 }
+
+
+def _world_to_screen(x, y, pixel_per_meter, origin_x, origin_y):
+    return (
+        origin_x + int(x * pixel_per_meter),
+        origin_y - int(y * pixel_per_meter),
+    )
+
+
 # ============ SPRITE OBJECTS: ============
 class Object(pygame.sprite.Sprite):
     """Class for moving objects on the screen.
     Currently there are 2 objects, the vehicle and the pedestrian.
     """
 
-    def __init__(self, image_name, image_width = 100, pixel_per_meter_input = 20):
+    def __init__(
+        self,
+        image_name,
+        image_width=100,
+        pixel_per_meter_input=20,
+        origin_x=0,
+        origin_y=0,
+    ):
         """Load the image, scale it and position it according to the coordinates.
 
         Args:
@@ -136,6 +152,8 @@ class Object(pygame.sprite.Sprite):
             image_width (int, optional): The width of the image in pixel. Defaults to 100.
         """
         self.pixel_per_meter = pixel_per_meter_input
+        self.origin_x = origin_x
+        self.origin_y = origin_y
         pygame.sprite.Sprite.__init__(self)
         self.image = pygame.image.load(os.path.join(IMGSFOLDER, image_name)).convert()
         self.image = self.scaling(self.image, image_width)
@@ -149,7 +167,9 @@ class Object(pygame.sprite.Sprite):
         self.y = 5.0
         self.displaymessage = "-"
         self.intention = 0.5
-        self.rect.center = (self.x * self.pixel_per_meter, self.y * self.pixel_per_meter) # in pixel
+        self.rect.center = _world_to_screen(
+            self.x, self.y, self.pixel_per_meter, self.origin_x, self.origin_y
+        )
         self.onborder = False
 
     def getx(self):             return self.x
@@ -163,9 +183,16 @@ class Object(pygame.sprite.Sprite):
     def getintention(self):     return self.intention
 
     def setx(self, x):
-        self.x = x; self.rect.center = (self.x* self.pixel_per_meter, self.y* self.pixel_per_meter)
+        self.x = x
+        self.rect.center = _world_to_screen(
+            self.x, self.y, self.pixel_per_meter, self.origin_x, self.origin_y
+        )
+
     def sety(self, y):
-        self.y = y; self.rect.center = (self.x* self.pixel_per_meter, self.y* self.pixel_per_meter)
+        self.y = y
+        self.rect.center = _world_to_screen(
+            self.x, self.y, self.pixel_per_meter, self.origin_x, self.origin_y
+        )
     def setdisplaymessage(self, displaymessage):  self.displaymessage = displaymessage
     def setxspeed(self, speed): self.xspeed = speed
     def setyspeed(self, speed): self.yspeed = speed
@@ -256,6 +283,14 @@ class SimulationGuiNode(Node):
         self.logical_window_height = max(
             1, self.meter2pixel(self.get_parameter('window_height').get_parameter_value().double_value)
         )
+        self.origin_x = int(
+            self.get_parameter('pedestrian_crossing_x').get_parameter_value().double_value
+            * self.logical_window_width
+        )
+        self.origin_y = int(
+            self.get_parameter('road_y').get_parameter_value().double_value
+            * self.logical_window_height
+        )
         initial_size = (
             max(self.logical_window_width, MIN_WINDOW_WIDTH),
             max(
@@ -299,7 +334,15 @@ class SimulationGuiNode(Node):
         self.all_objects = pygame.sprite.Group()
 
         # Pedestrian setup:
-        self.pedestrian = Object("walkingperson.png", self.meter2pixel(self.get_parameter("pedestrian_size").get_parameter_value().double_value))
+        self.pedestrian = Object(
+            "walkingperson.png",
+            self.meter2pixel(
+                self.get_parameter("pedestrian_size").get_parameter_value().double_value
+            ),
+            self.pixel_per_meter,
+            self.origin_x,
+            self.origin_y,
+        )
         self.pedestrian.setx(self.get_parameter('pedestrian_initial_x').get_parameter_value().double_value) # [m]
         self.pedestrian.sety(self.get_parameter('pedestrian_initial_y').get_parameter_value().double_value) # [m]
         self.pedestrian.setdisplaymessage('stopping')
@@ -309,7 +352,15 @@ class SimulationGuiNode(Node):
         self.pedestrian.setonborder(False)
 
         # Vehicle setup:
-        self.vehicle = Object('vehicle.png', self.meter2pixel(self.get_parameter("vehicle_length").get_parameter_value().double_value))
+        self.vehicle = Object(
+            "vehicle.png",
+            self.meter2pixel(
+                self.get_parameter("vehicle_length").get_parameter_value().double_value
+            ),
+            self.pixel_per_meter,
+            self.origin_x,
+            self.origin_y,
+        )
         self.vehicle.setx(self.get_parameter('vehicle_initial_x').get_parameter_value().double_value) # [m]
         self.vehicle.sety(self.get_parameter('vehicle_initial_y').get_parameter_value().double_value) # [m]
         self.vehicle.setdisplaymessage('driving')
@@ -324,7 +375,7 @@ class SimulationGuiNode(Node):
         self.road_rect = pygame.Rect(1,1,1,1) # dummy values
         self.road_rect.height = self.meter2pixel(self.road_lane_width)
         self.road_rect.width = self.logical_window_width
-        self.road_rect.centery = self.meter2pixel(self.get_parameter('road_y').value)
+        self.road_rect.centery = self.origin_y
         self.road_rect.left = 0
 
         self.draw_simulation_background(self.sim_background)
@@ -332,6 +383,11 @@ class SimulationGuiNode(Node):
 
     def meter2pixel(self, meter:float) -> int:
         return int(meter*self.pixel_per_meter)
+
+    def world_to_screen(self, x: float, y: float) -> tuple[int, int]:
+        return _world_to_screen(
+            x, y, self.pixel_per_meter, self.origin_x, self.origin_y
+        )
 
     def calculate_simulation_viewport(self):
         display_width, display_height = self.display_surface.get_size()
@@ -473,26 +529,23 @@ class SimulationGuiNode(Node):
 
             # Calculate the number of grid cells in each direction
             # Calculate the coordinates of the pedestrian crossing location
-            crossing_x = int(self.meter2pixel(self.get_parameter('pedestrian_crossing_x').value))
-            crossing_y = int(self.meter2pixel(self.get_parameter('road_y').value))
-
             # Draw vertical grid lines
             # Draw line at pedestrian_crossing_x position
             pygame.draw.line(
                 surface,
                 grid_color,
-                (crossing_x, 0),
-                (crossing_x, self.logical_window_height),
+                (self.origin_x, 0),
+                (self.origin_x, self.logical_window_height),
             )
 
             # Draw lines every 10 meters to the left of pedestrian_crossing_x
-            for i in range(1, int(crossing_x / grid_size) + 1):
-                x = crossing_x - i * grid_size
+            for i in range(1, int(self.origin_x / grid_size) + 1):
+                x = self.origin_x - i * grid_size
                 pygame.draw.line(surface, grid_color, (x, 0), (x, self.logical_window_height))
 
             # Draw lines every 10 meters to the right of pedestrian_crossing_x
-            for i in range(1, int((self.logical_window_width - crossing_x) / grid_size) + 1):
-                x = crossing_x + i * grid_size
+            for i in range(1, int((self.logical_window_width - self.origin_x) / grid_size) + 1):
+                x = self.origin_x + i * grid_size
                 pygame.draw.line(surface, grid_color, (x, 0), (x, self.logical_window_height))
 
             # Draw horizontal grid lines
@@ -500,25 +553,28 @@ class SimulationGuiNode(Node):
             pygame.draw.line(
                 surface,
                 grid_color,
-                (0, crossing_y),
-                (self.logical_window_width, crossing_y),
+                (0, self.origin_y),
+                (self.logical_window_width, self.origin_y),
             )
 
             # Draw lines every 10 meters above road_y
-            for i in range(1, int(crossing_y / grid_size) + 1):
-                y = crossing_y - i * grid_size
+            for i in range(1, int(self.origin_y / grid_size) + 1):
+                y = self.origin_y - i * grid_size
                 pygame.draw.line(surface, grid_color, (0, y), (self.logical_window_width, y))
 
             # Draw lines every 10 meters below road_y
-            for i in range(1, int((self.logical_window_height - crossing_y) / grid_size) + 1):
-                y = crossing_y + i * grid_size
+            for i in range(1, int((self.logical_window_height - self.origin_y) / grid_size) + 1):
+                y = self.origin_y + i * grid_size
                 pygame.draw.line(surface, grid_color, (0, y), (self.logical_window_width, y))
 
         def draw_circle():
             crossing_radius = 5
-            crossing_x = int(self.meter2pixel(self.get_parameter('pedestrian_crossing_x').value))
-            crossing_y = int(self.meter2pixel(self.get_parameter('road_y').value))
-            pygame.draw.circle(surface, (255, 0, 0), (crossing_x, crossing_y), crossing_radius)
+            pygame.draw.circle(
+                surface,
+                (255, 0, 0),
+                (self.origin_x, self.origin_y),
+                crossing_radius,
+            )
             
         # The order is important!
         draw_background()
@@ -558,28 +614,28 @@ class SimulationGuiNode(Node):
         pygame.draw.circle(
             self.sim_surface,
             BLACK,
-            (self.meter2pixel(self.pedestrian.getx()), self.meter2pixel(self.pedestrian.gety())),
+            self.world_to_screen(self.pedestrian.getx(), self.pedestrian.gety()),
             self.meter2pixel(self.get_parameter("pedestrian_personal_space_radius").get_parameter_value().double_value),
             1,
         )
         pygame.draw.circle(
             self.sim_surface,
             RED,
-            (self.meter2pixel(self.vehicle.getx()), self.meter2pixel(self.vehicle.gety())),
+            self.world_to_screen(self.vehicle.getx(), self.vehicle.gety()),
             self.meter2pixel(1.5),
             1,
         )
         pygame.draw.circle(
             self.sim_surface,
             RED,
-            (self.meter2pixel(self.vehicle.getx() - 1.5), self.meter2pixel(self.vehicle.gety())),
+            self.world_to_screen(self.vehicle.getx() - 1.5, self.vehicle.gety()),
             self.meter2pixel(1.5),
             1,
         )
         pygame.draw.circle(
             self.sim_surface,
             RED,
-            (self.meter2pixel(self.vehicle.getx() + 1.5), self.meter2pixel(self.vehicle.gety())),
+            self.world_to_screen(self.vehicle.getx() + 1.5, self.vehicle.gety()),
             self.meter2pixel(1.5),
             1,
         )

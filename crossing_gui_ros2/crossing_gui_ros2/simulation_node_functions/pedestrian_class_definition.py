@@ -22,8 +22,8 @@ class Pedestrian:
                  initial_y_acceleration = 0.0, 
                  initial_intention      = 0.5,
                  initial_displaymessage = "pedestrian current state default",
-                 pedestrian_crossing_x  = 60.0,
-                 road_y                 = 15.0,):
+                 pedestrian_crossing_x  = 0.0,
+                 road_y                 = 0.0,):
         # Initial state: (immutable)
         self._initial_x_position        = initial_x_position
         self._initial_y_position        = initial_y_position

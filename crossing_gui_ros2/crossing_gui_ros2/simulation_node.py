@@ -284,7 +284,7 @@ class SimulationNode(Node):
 
             # Get pedestrian crossing position relative to the vehicle in GUI coordinate system:
             r_veh_0 = np.array([self.vehicle.x_position, self.vehicle.y_position, 0.0])
-            r_pedcros_0 = np.array([self.get_parameter("pedestrian_crossing_x").value, self.get_parameter("road_y").value, 0.0])
+            r_pedcros_0 = np.array([0.0, 0.0, 0.0])
             r_pedcros_1 = r_pedcros_0 - r_veh_0
 
             # Get pedestrian position velocity relative to the vehicle in GUI coordinate system:
@@ -295,12 +295,8 @@ class SimulationNode(Node):
 
             v_pedcros_1 = v_pedcros_0 - v_veh_0 - np.cross(w_veh_0, r_pedcros_1)
 
-            # Transformation matrix from vehicle sys to gui sys:
-            # (vehicle coord sys basis vectors expressed in gui coord sys)
-            A_vehicle_to_gui = np.array([[1.0,  0.0],
-                                         [0.0, -1.0]])
-            # A_gui_to_vehicle = np.linalg.inv(A_vehicle_to_gui)
-            A_gui_to_vehicle = A_vehicle_to_gui # inverse is the transpose which is the same in this case
+            # The world and vehicle coordinate systems both use positive y upward.
+            A_gui_to_vehicle = np.eye(2)
 
             # Convert the vectors into vehicle coordinate system:
             r_pedcros_1_vehicle = A_gui_to_vehicle @ r_pedcros_1[:2]

@@ -188,8 +188,8 @@ class LogNode(Node):
             # Fill the background for time steps where vehicle_x is between ...
             ax1.fill_between(timesteps[min_index:max_index], 0, max(self.vehicle_x_speed), color='red', alpha=0.3)
 
-        # Find indices where pedestrian_y is between 20 and 30
-        indices = np.where((self.pedestrian_y >= 10 - 1.5) & (self.pedestrian_y <= 10 + 1.5))[0]
+        # Find indices where the pedestrian is within the road width around y=0.
+        indices = np.where((self.pedestrian_y >= -1.5) & (self.pedestrian_y <= 1.5))[0]
 
         if len(indices) != 0:
             # Get the smallest and largest index
@@ -291,7 +291,7 @@ class LogNode(Node):
             self.pedestrian_x       = np.append(self.pedestrian_x,       data.pedestrian_x)
             self.pedestrian_y       = np.append(self.pedestrian_y,       data.pedestrian_y)
             self.pedestrian_x_speed = np.append(self.pedestrian_x_speed, data.pedestrian_x_speed)
-            self.pedestrian_y_speed = np.append(self.pedestrian_y_speed, - data.pedestrian_y_speed)
+            self.pedestrian_y_speed = np.append(self.pedestrian_y_speed, data.pedestrian_y_speed)
             self.pedestrian_x_acceleration = np.append(self.pedestrian_x_acceleration, data.pedestrian_x_acceleration)
             self.pedestrian_y_acceleration = np.append(self.pedestrian_y_acceleration, data.pedestrian_y_acceleration)
             self.pedestrian_displaymessage.append(data.pedestrian_displaymessage)
