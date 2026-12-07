@@ -110,14 +110,14 @@ class PedestrianControlNode(Node):
         )
         # Wait for the service to be available
         while not self.start_log_client.wait_for_service(timeout_sec=1.0):
-            self.get_logger().info("service not available, waiting again...")
+            self.get_logger().info("Log service not available, waiting again...")
 
         # Create Pedestrian object to store pedestrian related information:
         self.pedestrian = Pedestrian(
-            initial_x_position=self.get_parameter("pedestrian_initial_x").value,
-            initial_y_position=self.get_parameter("pedestrian_initial_y").value,
-            pedestrian_crossing_x=self.get_parameter("pedestrian_crossing_x").value,
-            road_y=self.get_parameter("road_y").value,
+            initial_x_position=self.get_parameter("pedestrian_initial_x").get_parameter_value().double_value,
+            initial_y_position=self.get_parameter("pedestrian_initial_y").get_parameter_value().double_value,
+            pedestrian_crossing_x=0.0,
+            road_y=0.0,
         )
         self.vehicle = Vehicle()
 
@@ -131,9 +131,6 @@ class PedestrianControlNode(Node):
         self.log_running = False
 
         # ========== Initialize OTHER things: ==========
-        # Size of the speedchange on button push:
-        self.deltaspeed = DELTASPEED
-
         self.service_response = None
         self.running_flag = True
         self.pedestrian_y = 0.0
@@ -175,7 +172,7 @@ class PedestrianControlNode(Node):
             # that he wants to cross the road.
 
             # There are papers which describe the walking speed of pedestrians in different situations.
-            self.pedestrian.y_speed = -1.51
+            self.pedestrian.y_speed = 1.51
             self.pedestrian.intention = 0.7
 
         elif scenario_id == 2:
@@ -184,16 +181,16 @@ class PedestrianControlNode(Node):
             # Upon reaching the negotiation area, change mind directly and cross the road.
 
             if elapsed_time < 1.0:
-                self.pedestrian.y_speed = -1.51
+                self.pedestrian.y_speed = 1.51
                 self.pedestrian.intention = 0.9
             elif 1.0 <= elapsed_time < 3.0:
-                self.pedestrian.y_speed = self.pedestrian.y_speed + 0.04
+                self.pedestrian.y_speed = self.pedestrian.y_speed - 0.04
                 self.pedestrian.intention = 0.1
             elif 3.0 <= elapsed_time < 4.0:
-                self.pedestrian.y_speed = -1.51
+                self.pedestrian.y_speed = 1.51
                 self.pedestrian.intention = 0.9
             else:
-                self.pedestrian.y_speed = -1.51
+                self.pedestrian.y_speed = 1.51
                 self.pedestrian.intention = 0.1
 
         elif scenario_id == 3:
@@ -215,14 +212,14 @@ class PedestrianControlNode(Node):
 
             self.pedestrian.intention = next_value
 
-            mean = -1  # mean value of intention random walk
+            mean = 1  # mean value of intention random walk
             std_dev = 1  # in 2 sigma 95% of the values are included
             max_jump = 0.4  # maximum jump in one step
 
             rand_num = np.random.normal(0, std_dev)
             next_value = self.pedestrian.y_speed + rand_num
             next_value = min(max(next_value, mean - max_jump), mean + max_jump)
-            next_value = max(-2, min(next_value, 0.0))
+            next_value = max(0.0, min(next_value, 2.0))
 
             self.pedestrian.y_speed = next_value
 
@@ -238,33 +235,33 @@ class PedestrianControlNode(Node):
 
             # Basically when you want to cross the road but you fear being hit by the car.
 
-            if self.pedestrian.y_distance_to_road >= 5.0:
-                self.pedestrian.y_speed = -1.51
+            if self.pedestrian.y_distance_to_road <= -5.0:
+                self.pedestrian.y_speed = 1.51
                 self.pedestrian.intention = 0.0
-            if 1.5 + 1.5 < self.pedestrian.y_distance_to_road < 1.5 + 5.0:
-                self.pedestrian.y_speed = -1.7
+            elif -5.0 < self.pedestrian.y_distance_to_road <= -2.5:
+                self.pedestrian.y_speed = 1.7
                 self.pedestrian.intention = 1.0
-            if 0.0 < self.pedestrian.y_distance_to_road <= 1.5 + 0.75:
+            elif -2.5 < self.pedestrian.y_distance_to_road <= -1.5:
                 self.pedestrian.intention = 1.0
                 if self.vehicle.x_speed > 1.0:
                     self.pedestrian.y_speed = 0.0
                 else:
-                    self.pedestrian.y_speed = -1.51
-            if self.pedestrian.y_distance_to_road <= 1.5:
-                self.pedestrian.y_speed = -1.51
+                    self.pedestrian.y_speed = 1.51
+            if self.pedestrian.y_distance_to_road >= 1.0 or self.vehicle.x_position > self.pedestrian.x_position + 5.0:
+                self.pedestrian.y_speed = 1.51
                 self.pedestrian.intention = 1.0
         elif scenario_id == 5:
             # Slow pedestrian approaching the road with low intention.
             # Than crosses the road with even less intention.
 
             if elapsed_time < 2.5:
-                self.pedestrian.y_speed = -1.51
+                self.pedestrian.y_speed = 1.51
                 self.pedestrian.intention = 0.67
             elif 2.5 <= elapsed_time < 6.5:
-                self.pedestrian.y_speed = -1.0
+                self.pedestrian.y_speed = 1.0
                 self.pedestrian.intention = 0.67
             else:
-                self.pedestrian.y_speed = -1.51
+                self.pedestrian.y_speed = 1.51
                 self.pedestrian.intention = 0.05
 
         elif scenario_id == 6:
@@ -275,28 +272,28 @@ class PedestrianControlNode(Node):
             # for this situation we need to be able to remember what is happening
 
             if elapsed_time < 3.0:
-                self.pedestrian.y_speed = -1.51
+                self.pedestrian.y_speed = 1.51
                 self.pedestrian.intention = 1.0
             elif 3.0 <= elapsed_time < 5.5:
                 self.pedestrian.y_speed = 0.0
                 self.pedestrian.intention = 1.0
             elif 5.5 <= elapsed_time < 6.0:
-                self.pedestrian.y_speed = -1.51
+                self.pedestrian.y_speed = 1.51
                 self.pedestrian.intention = 1.0
             elif 6.0 <= elapsed_time < 9.0:
-                self.pedestrian.y_speed = -1.0
+                self.pedestrian.y_speed = 1.0
                 self.pedestrian.intention = 1.0
             else:
-                self.pedestrian.y_speed = -1.51
+                self.pedestrian.y_speed = 1.51
                 self.pedestrian.intention = 0.05
 
         # Check if scenario is finished:
         road_top_border = (
-            10 - 1.5 - 1.0 - 1.0
-        )  # road - roadwidth - pavement - extra
-        vehicle_leave_scenario = 40 + 3 + 5  # crossing + vehicle + extra
+            1.5 + 1.0 + 1.0
+        )  # roadwidth - pavement - extra
+        vehicle_leave_scenario = 3 + 5  # vehicle + extra
         if (
-            self.pedestrian.y_position < road_top_border
+            self.pedestrian.y_position > road_top_border
             and self.vehicle.x_position > vehicle_leave_scenario
         ):
             if self.scenario_completion_since is None:
@@ -355,14 +352,14 @@ class PedestrianControlNode(Node):
             "escape": lambda: setattr(self, "running_flag", False),
             "reset": self.reset_button_callback,
             "log": self.start_log_callback,
-            "up": lambda: self.adjust_pedestrian_speed(-DELTASPEED),
-            "down": lambda: self.adjust_pedestrian_speed(DELTASPEED),
+            "up": lambda: self.adjust_pedestrian_speed(DELTASPEED),
+            "down": lambda: self.adjust_pedestrian_speed(-DELTASPEED),
             "q": lambda: setattr(self.pedestrian, "intention", 0.0),
             "w": lambda: setattr(self.pedestrian, "intention", 0.5),
             "e": lambda: setattr(self.pedestrian, "intention", 1.0),
-            "a": lambda: setattr(self.pedestrian, "y_speed", -1.0),
-            "s": lambda: setattr(self.pedestrian, "y_speed", -1.5),
-            "d": lambda: setattr(self.pedestrian, "y_speed", -2.0),
+            "a": lambda: setattr(self.pedestrian, "y_speed", 1.0),
+            "s": lambda: setattr(self.pedestrian, "y_speed", 1.5),
+            "d": lambda: setattr(self.pedestrian, "y_speed", 2.0),
             "space": self.stop_pedestrian,
         }
         action = button_actions.get(button)
@@ -414,24 +411,22 @@ class PedestrianControlNode(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-    pedestrian_control_node = None
-    executor = None
+    pedestrian_control_node = PedestrianControlNode()
+    executor = MultiThreadedExecutor()
 
     try:
-        pedestrian_control_node = PedestrianControlNode()
-        executor = MultiThreadedExecutor()
         executor.add_node(pedestrian_control_node)
         while rclpy.ok() and pedestrian_control_node.running_flag:
             executor.spin_once(timeout_sec=0.1)
         if not pedestrian_control_node.running_flag:
             pedestrian_control_node.get_logger().info("Shutdown")
+    except KeyboardInterrupt:
+        pass
     finally:
         try:
-            if pedestrian_control_node is not None:
-                if executor is not None:
-                    executor.remove_node(pedestrian_control_node)
-                    executor.shutdown()
-                pedestrian_control_node.destroy_node()
+            executor.remove_node(pedestrian_control_node)
+            executor.shutdown()
+            pedestrian_control_node.destroy_node()
         finally:
             if rclpy.ok():
                 rclpy.shutdown()

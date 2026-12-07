@@ -75,7 +75,7 @@ pip install -r src/practical-tools-for-control-engineers-homework-repo/requireme
 
 ### Working with Visual Studio Code
 If you open Visual Studio Code in your Windows workspace, packages installed in the virtual environment will not be recognized. To fix this:
-- build the workspace once (see below)
+- build and source the workspace once (see below)
 - open VSC from the command line (with WSL and venv active) using:
 ```
 code .
