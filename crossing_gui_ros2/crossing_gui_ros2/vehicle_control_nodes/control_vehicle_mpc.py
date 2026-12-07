@@ -87,6 +87,7 @@ class VehiclePublisher(Node):
         We just pass the decision node output to the simulation node, without changing it.
         """
         self.vehicle_input_message.vehicle_x_acceleration = self.decision_node_output.vehicle_acceleration_desired
+        self.vehicle_input_message.vehicle_displaymessage = self.decision_node_output.ehmi_text_message
 
         self.publisher_vehicle_input.publish(self.vehicle_input_message)
 

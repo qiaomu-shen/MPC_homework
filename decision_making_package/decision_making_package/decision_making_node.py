@@ -154,21 +154,26 @@ class DecisionMakingNode(Node):
             Kp = 0.5
             vehicle_input = Kp * (0.0 - self.vehicle.x_speed)
             vehicle_input = max(VEHICLE_ACCELERATION_MIN, min(vehicle_input, VEHICLE_ACCELERATION_MAX)) # deceleration limits
+            displaymessage = "stopping"
                 
         elif self.Index == 1:
             Kp = 0.3
             vehicle_input = Kp * (0.0 - self.vehicle.x_speed)
             vehicle_input = max(VEHICLE_ACCELERATION_MIN, min(vehicle_input, VEHICLE_ACCELERATION_MAX)) # deceleration limits
+            displaymessage = "breaking"
 
         elif self.Index == 2:
             Kp = 0.4
             vehicle_input = Kp * (8.0 - self.vehicle.x_speed)
             vehicle_input = max(VEHICLE_ACCELERATION_MIN, min(vehicle_input, VEHICLE_ACCELERATION_MAX)) # acceleration limits
+            displaymessage = "accelerating"
         else:
             vehicle_input = 0.0
+            displaymessage = "undefined behavior"
         
         # Publish the normal input
         self.ehmi_decision_result_message.vehicle_acceleration_desired = vehicle_input
+        self.ehmi_decision_result_message.ehmi_text_message = displaymessage
         self.decision_result_publisher.publish(self.ehmi_decision_result_message)
 
 
