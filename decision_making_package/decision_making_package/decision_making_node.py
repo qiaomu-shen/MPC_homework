@@ -1,9 +1,7 @@
 #!/usr/bin/env python
 
 # Import Python:
-import time
 import numpy as np
-from typing import List
 
 import rclpy
 from rclpy.node import Node
@@ -11,10 +9,6 @@ from decision_making_interface.msg import (
     EhmiDecisionResult,
     PedestrianIntentionStateList,
 )
-
-from std_msgs.msg import Float64
-
-from crossing_gui_ros2_interfaces.msg import SimulationOutput
 from crossing_gui_ros2_interfaces.srv import GetGuiParam
 
 from .vehicle_class_definition import Vehicle
