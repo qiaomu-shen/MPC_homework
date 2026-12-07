@@ -74,96 +74,72 @@ class DecisionMakingNode(Node):
                 float64[2] position
                 float64[2] velocity
         """
+        # All state information is relative to the vehicle (position and velocity)
+        # Variables called _relative are relative to vehicle
+        # Variables called _absolute are relative to pedestrian crossing at [0,0]
 
         # Check how long the PedestrianIntentionStateList is:
-        num_pedestrians = len(ped_list.pedestrian_states)
+        pedestrian_states = list(ped_list.pedestrian_states)
+        num_pedestrians = len(pedestrian_states)
+
         if num_pedestrians == 0:
             # No data.
             self.get_logger().error("No data received, where am I? - existential crisis.")
 
+        # Entry 0 is always the pedestrian crossing, followed by pedestrians (only 1 in PTCE homework)
         elif num_pedestrians > 0:
-            # Only pedestrian crossing position is available.
-
-            # First get the relative position and velocity of the vehicle and pedestrian to the pedestrian crossing:
-            # 0 means relative to vehicle
-            # 1 means relative to pedestrian crossing
-            # Rule: v_P20 = v_P21 + V_10 + w_10 x rho_P21 # see Dinamika jegyzet - relativ kinematika p93
-
-            # Since the pedestrian crossing is a fixed point, its relative position and velocity are just the 
-            # opposite of the vehicles relative position and velocity to the pedestrian crossing:
-
-            # Vector from vehicle to pedestrian crossing:
-            r_pedcross_0 = np.array([ped_list.pedestrian_states[0].position[0],
-                                ped_list.pedestrian_states[0].position[1]])
-
-            # Vector from pedestrian crossing to vehicle:
-            r_veh_0 = - r_pedcross_0
-
-            # Vehicle velocity vector relative to the pedestrian crossing:
-            v_veh_0 = - np.array([ped_list.pedestrian_states[0].velocity[0],
-                                ped_list.pedestrian_states[0].velocity[1]])
-            
-            # The orientation of the vehicle coord sys and the pedestrian crossing coord sys is the same, so
-            # transformation in this case is not necessary:
-            r_veh_1 = r_veh_0
-            v_veh_1 = v_veh_0
-
-            # Update the vehicle state:
-            self.vehicle.state = np.array([ r_veh_1[0],     # x
-                                            v_veh_1[0],     # xd
-                                            r_veh_1[1],     # y
-                                            v_veh_1[1] ])   # yd
+            # Pedestrian crossing position is available.
             if not self.state_data_received:
                 self.get_logger().info("Received simulation data for the first time, starting control")
                 self.state_data_received = True
+
+            crossing_relative = { "position" : np.array([pedestrian_states[0].position[0],
+                                                         pedestrian_states[0].position[1]]),
+                                 "velocity" : np.array([pedestrian_states[0].velocity[0],
+                                                         pedestrian_states[0].velocity[1]]) }
+
+            vehicle_absolute = { "position" : -crossing_relative["position"],
+                                "velocity" : -crossing_relative["velocity"] }
+
+            self.vehicle.state = np.array([vehicle_absolute["position"][0],
+                                          vehicle_absolute["velocity"][0],
+                                          vehicle_absolute["position"][1],
+                                          vehicle_absolute["velocity"][1]])
 
             if num_pedestrians > 1:
                 # Pedestrian crossing and at least 1 pedestrian data are available.
                 # We assume that the first pedestrian in the list is the relevant one.
 
-                 # Vector from vehicle to pedestrian:
-                r_ped_0 = np.array([ped_list.pedestrian_states[1].position[0],
-                                    ped_list.pedestrian_states[1].position[1]])
+                pedestrian_relative = { "position" : np.array([pedestrian_states[1].position[0],
+                                                    pedestrian_states[1].position[1]]),
+                                        "velocity" : np.array([pedestrian_states[1].velocity[0],
+                                                    pedestrian_states[1].velocity[1]]) }
 
-                # Vector from pedestrian crossing to pedestrian:
-                r_ped_1 = r_ped_0 - r_pedcross_0
-                
-                # Velocity vector of the pedestrian relative to the vehicle:
-                v_ped_0 = np.array([ped_list.pedestrian_states[1].velocity[0],
-                                    ped_list.pedestrian_states[1].velocity[1]])
+                pedestrian_absolute = { "position" : pedestrian_relative["position"] - crossing_relative["position"],
+                                       "velocity" : pedestrian_relative["velocity"] + vehicle_absolute["velocity"] }
 
-                # Velocity vector of the pedestrian relative to the pedestrian crossing:
-                # (Trafo from veh coord sys to ped cros coord sys is again not necessary.)
-                v_ped_1 = v_ped_0 + v_veh_0 + np.cross([0.0, 0.0, 0.0], [r_ped_0[0], r_ped_0[1], 0.0])[:2]
+                self.pedestrian.update_pedestrian_state([pedestrian_absolute["position"][0],
+                                                         pedestrian_absolute["velocity"][0],
+                                                         pedestrian_absolute["position"][1],
+                                                         pedestrian_absolute["velocity"][1],
+                                                         pedestrian_states[1].intention,
+                                                         pedestrian_states[1].id])
 
-                # Update the pedestrian state:
-                self.pedestrian.update_pedestrian_state([r_ped_1[0], # x
-                                                        v_ped_1[0], # xd
-                                                        r_ped_1[1], # y
-                                                        v_ped_1[1], # yd
-                                                        ped_list.pedestrian_states[1].intention, # intention
-                                                        ped_list.pedestrian_states[1].id]) # displaymessage
-                # Calculate distances to determine the relationship
-            distance_ped_to_cross = np.linalg.norm(r_ped_1)
-            distance_veh_to_cross = np.linalg.norm(r_veh_1)
-            if np.linalg.norm(v_ped_1) > 0:
-                if distance_veh_to_cross <= 20:
+                distance_ped_to_cross = np.linalg.norm(pedestrian_absolute["position"])
+                distance_veh_to_cross = np.linalg.norm(vehicle_absolute["position"])
 
-                    if np.dot(v_veh_1, r_veh_1) < 0 and distance_ped_to_cross <= distance_veh_to_cross:
-                    
-
-                # Pedestrian is closer to the crosswalk
-                        if np.dot(v_ped_1, r_ped_1) < 0:
-                # Pedestrian is moving towards the crosswalk
-                            self.Index = 0 #--
-                        else:
-                            self.Index = 1 #-
-                    else:
-                        self.Index = 2 #+
-                else:
-                    self.Index = 2
-            else:
-                self.Index = 2
+                self.Index = 2 # Default: +
+                if np.linalg.norm(pedestrian_absolute["velocity"]) > 0:
+                    if distance_veh_to_cross <= 20:
+                        if np.dot(vehicle_absolute["position"], vehicle_absolute["velocity"]) < 0:
+                            # Vehicle is moving towards crossing
+                            if distance_ped_to_cross <= distance_veh_to_cross:
+                                # Pedestrian is closer to crossing
+                                if np.dot(pedestrian_absolute["position"], pedestrian_absolute["velocity"]) < 0:
+                                    # Pedestrian is moving towards crossing
+                                    self.Index = 0 #--
+                                else:
+                                    self.Index = 1 #-
 
 
         else:
@@ -191,7 +167,7 @@ class DecisionMakingNode(Node):
         else:
             vehicle_input = 0.0
         
-        # Puglish the normal input
+        # Publish the normal input
         self.ehmi_decision_result_message.vehicle_acceleration_desired = vehicle_input
         self.decision_result_publisher.publish(self.ehmi_decision_result_message)
 
