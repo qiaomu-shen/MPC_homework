@@ -1,102 +1,115 @@
 # PTCE Lecture Simulation Framework
 
-Pedestrian–vehicle crossing simulation framework used in the **Practical Tools for Control Engineers** lectures 
-
+Pedestrian–vehicle crossing simulation framework used in the **Practical Tools for Control Engineers** lectures.
 
 The framework is built on **ROS 2** and provides:
-- A 2D crossing simulation with car and pedestrian
+- A 2D crossing simulation with a car and a pedestrian
 - A GUI for visualization and keyboard control
 - A decision-making node
 
 ## Overview
-This repository contains the ROS 2 packages needed to run an interactive simulation of a pedestrian crossing scenario. The simulation is used in lectures to demonstrate:
+This repository contains the ROS 2 packages needed to run an interactive simulation of a pedestrian crossing scenario. The simulation is used in the lectures to demonstrate:
 
-- Basic ROS 2 node and topic structures  
-- Simple decision-making for traffic scenarios  
-- Integration of GUI and keyboard control  
+- Basic ROS 2 node and topic structures
+- Simple decision-making for traffic scenarios
+- Integration of GUI and keyboard control
 
 You are expected to modify the decision-making logic to design and test your own crossing strategy.
 
 ## Setup
 ### Requirements Overview
-- Ubuntu 24.04 LTS  
+- Ubuntu 24.04 LTS (native or in WSL2)
 - ROS 2 Jazzy (binary install)
-- Python ≥ 3.10 (tested with Python 3.12)  
-- Python dependencies: `numpy`, `pygame`, `casadi` — installed in a virtual environment  
+- Python 3.12 (default on Ubuntu 24.04)
+- Python dependencies: `pygame-ce`, `casadi`, `scipy`, `matplotlib` (installed in a virtual environment)
 
-### Install WSL2
-Using this [link](https://learn.microsoft.com/en-us/windows/wsl/install) follow the instructions on how to install WSL on your windows machine. 
+> **Ubuntu 26.04:** The framework also works on Ubuntu 26.04 with ROS 2 Lyrical (Python 3.14). Follow the same steps and replace `jazzy` with `lyrical` in all commands.
 
-### Install and setup ROS2
-- Follow the official documentation to install ROS2: [link](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)
-- Official tutorials can be found [here](https://docs.ros.org/en/humble/Tutorials.html). These teach the basic concepts of ROS. (For your own understanding)
-
-### Install Python
+### Install WSL2 (Windows only)
+Follow the instructions at this [link](https://learn.microsoft.com/en-us/windows/wsl/install) to install WSL on your Windows machine. Install Ubuntu 24.04 explicitly:
 ```bash
-sudo apt install python3-colcon-common-extensions python3-pip
+wsl --install -d Ubuntu-24.04
 ```
 
-### Fork you repository on KIT github
-In order to pull the repository from Github, authentification using HTTPS is necessary. Therefore a access token has to be generated:
-- Log into GitLab using your Kit account
-- Click on the user icon and go to "Edit profile"
-- Select "Access tokens" and add new token -> select a name and "api"
-- Save the token (in a file or in your notes) as it functions as a password everytime git is used to push and pull your code
+### Install and set up ROS 2
+- Follow the official documentation to install ROS 2 Jazzy: [link](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)
+- The official [tutorials](https://docs.ros.org/en/jazzy/Tutorials.html) teach the basic concepts of ROS 2 (for your own understanding).
 
-Since you have to work on your own, first you have to fork this repository by clicking on right side top, "Fork" button. Choose your namespace, YOUR-GIT-NAMESPACE, see image.
+### Install Python tools
+```bash
+sudo apt install python3-colcon-common-extensions python3-pip python3-venv
+```
 
+### Fork the repository on KIT GitLab
+To pull the repository from GitLab via HTTPS, you need an access token:
+- Log in to GitLab with your KIT account
+- Click on your user icon and go to "Edit profile"
+- Select "Access tokens" and add a new token: choose a name and select the scopes `read_repository` and `write_repository`
+- Save the token (e.g. in a password manager). You will use it as your password every time you push or pull with git
+
+Since you work on your own, first fork this repository by clicking the "Fork" button at the top right. Choose your namespace, YOUR-GIT-NAMESPACE (see image).
 
 <div align="center">
 <img src="readmeImg/git_namespace_ptce.jpg" alt="Git Namespace" width="75%">
 </div>
 
 ### Clone the repository into your workspace
-In the source folder of your workspace clone the forked repository from your personal working space
-```
+Create a workspace and clone your fork into its `src` folder:
+```bash
+mkdir -p ~/ros2_ws/src
 cd ~/ros2_ws/src
 git clone https://gitlab.kit.edu/YOUR-GIT-NAMESPACE/practical-tools-for-control-engineers-homework-repo.git
 ```
-Where you have to choose YOUR-GIT-NAMESPACE.
-Insert your username and the password which corresponds to the generated access token. 
-Use the following lines to check weather the cloning was successfull:
-```
+Replace YOUR-GIT-NAMESPACE with your namespace. When asked, enter your username and use the access token as the password.
+
+Check that cloning was successful:
+```bash
 cd practical-tools-for-control-engineers-homework-repo
 git status
 ```
 
 ### Python venv and dependencies
-```
+```bash
 cd ~/ros2_ws
-python3 -m venv .venv
+python3 -m venv --system-site-packages .venv
+touch .venv/COLCON_IGNORE
 source .venv/bin/activate
 pip install --upgrade pip
 pip install -r src/practical-tools-for-control-engineers-homework-repo/requirements.txt
 ```
+Notes:
+- `--system-site-packages` is required. Without it, the venv cannot see the Python packages that ROS 2 installed via apt, and the nodes crash on `import rclpy` (e.g. `No module named 'typing_extensions'`).
+- `COLCON_IGNORE` prevents colcon from scanning the venv folder.
+- Do not install `pygame` and `pygame-ce` in the same environment. Both provide the `pygame` module. If `pygame` is already installed, remove it first with `pip uninstall -y pygame`.
 
 ### Working with Visual Studio Code
-If you open Visual Studio Code in your Windows workspace, packages installed in the virtual environment will not be recognized. To fix this:
-- build and source the workspace once (see below)
-- open VSC from the command line (with WSL and venv active) using:
-```
+If you open Visual Studio Code in your Windows workspace, the packages installed in the virtual environment will not be recognized. To fix this:
+- Build and source the workspace once (see below)
+- Open VS Code from the WSL command line (with the venv active):
+```bash
 code .
 ```
-This will install Visual Studio Code in your WSL environment and automatically connect to your running WSL distribution. If this does not choose the correct python distribution automatically, you can do it manually with an open python file by clicking on the distribution selection on the bottom right of the window. Choose the one from within your venv.
+This installs the VS Code server in your WSL environment and connects to your running WSL distribution. If VS Code does not pick the right Python interpreter automatically, open a Python file, click the interpreter selection at the bottom right of the window, and choose the one in `~/ros2_ws/.venv`.
 
 ## Build and source
-```
+```bash
+cd ~/ros2_ws
+source .venv/bin/activate
 source /opt/ros/jazzy/setup.bash
 colcon build
 source install/setup.bash
 ```
 
-## Run the Simulation
-```
+## Run the simulation
+In every new terminal:
+```bash
 cd ~/ros2_ws
 source .venv/bin/activate
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
 ros2 launch crossing_gui_ros2 start_simulation_launch.py
 ```
+Always launch from `~/ros2_ws`, because the plots are saved relative to the current directory.
 
 The GUI window will show up:
 
@@ -104,59 +117,68 @@ The GUI window will show up:
 <img src="readmeImg/Simulation_Crossing.png" alt="Simulation Crossing" width="75%">
 </div>
 
-The upper part is the current simulation scene.
+The upper part shows the current simulation scene.
 
-In the lower part, the "Pedestrain keyboard control", these are the main functions:
+The lower part, "Pedestrian keyboard control", has these main functions:
 - **Reset** button to reset the scene.
-- **Start LOG** to start recording of the scene. Afterwards the plot is safed into the workspace (ros2_ws/src/results/documentation/plots/plot_xxx.pdf).
-- The six **blue buttons** can be used to simulate different scenarios of the crossing. Each scenario also automatically starts a log and saves the plot when it is finished.
-- Using the keys shown in the GUI, the pedestrian speed and intention value can be set manually.
-- The window can be closed by pressing Escape.
+- **Start LOG** to start recording the scene. Afterwards the plot is saved to `~/ros2_ws/src/results/documentation/plots/plot_xxx.pdf`.
+- The six **blue buttons** simulate different crossing scenarios. Each scenario automatically starts a log and saves the plot when it is finished.
+- With the keys shown in the GUI, you can set the pedestrian speed and intention value manually.
+- Press Escape to close the window.
 
 Hints:
-- The logging node needs a few seconds after its service has been called. Please be patient and wait until a message is shown in the console or the text on the loggin button changed.
-- Using "rqt_graph" the connections between the nodes can be seen. Look up the ROS tutorial on how to use rqt_graph.
+- The logging node needs a few seconds after its service has been called. Please wait until a message appears in the console or the text on the logging button changes.
+- With `rqt_graph` you can see the connections between the nodes. See the ROS 2 tutorials on how to use rqt_graph.
+- If the plot window of the log node does not appear in WSL, run `export QT_QPA_PLATFORM=xcb` before launching.
 
-If the window is too large for your screen, you can adjust the scaling of the simulation surface in:
-src/practical-tools-for-control-engineers-homework-repo/crossing_gui_ros2/config/params.yaml
-Adjust the pixel_per_meter parameter to make only the simulation (road, car and pedestrian) smaller or larger.
+If the window is too large for your screen, you can adjust the scaling of the simulation surface in
+`src/practical-tools-for-control-engineers-homework-repo/crossing_gui_ros2/config/params.yaml`.
+Change the `pixel_per_meter` parameter to make only the simulation (road, car and pedestrian) smaller or larger. Run `colcon build` again afterwards so that the change is installed.
 
-## Git getting started
-### Configure Git username and password
-Set username and email:
-```
+## Getting started with Git
+### Configure your Git username and email
+```bash
 git config --global user.name "uxxxx"
-```
-```
 git config --global user.email "uxxxx@student.kit.edu"
 ```
 
-### Create local branch to track remote branches
-Follow the instruction on the lecture to create a **git-issue** and a **development realated branch**.
+### Create local branches that track remote branches
+Follow the instructions in the lecture to create a **Git issue** and a **development-related branch**.
 
-Connect main to remote main:
-```
+Connect your local `main` to the remote `main`:
+```bash
 git branch -u origin/main main
 ```
-Create other with tracking:
+Fetch the remote branches and create a local branch that tracks your remote work branch (e.g. `test-work-branch`):
+```bash
+git fetch origin
+git checkout -t origin/test-work-branch
 ```
-git checkout -t origin/main
-```
-Checkout (change to) work branch
-```
+Later, switch to your work branch with:
+```bash
 git checkout test-work-branch
 ```
 
-## Project Structure
-The following graphic shows the structure of the ROS environment. i.e. how the nodes (blue background) are connected and interact with each other. 
+## Project structure
+The following graphic shows the structure of the ROS environment, i.e. how the nodes (blue background) are connected and interact with each other.
 
 <div align="center">
 <img src="readmeImg/Simulation_Environment.png" alt="Simulation Environment" width="75%">
 </div>
 
 ## Homework
-In this task, you will customize the **decision_making_node** to implement a different method for deciding the intersection scenario.
+Implement a model predictive controller (MPC) in
+`decision_making_package/decision_making_package/decision_making_node.py`.
+Replace the call to `simple_controller_and_publish()` in `timer_callback` with
+your MPC. Do not use the example simple P controller or its index-based rules
+as your solution.
 
-Right now a simple solution is used in order to resolve the problem: If the distance between the pedestrian and the car reaches a certain minimum value the car stops, waits and continues driving. In the homwork you will change the code with your own decision making solution. 
+The pedestrian callback updates `self.vehicle` and `self.pedestrian` with
+position and velocity relative to the crossing. The timer starts controlling
+after crossing data arrives; pedestrian data may not yet be available. Publish
+your desired acceleration and display text using `EhmiDecisionResult` on
+`negotiation_node/out/decision_result`, as the example controller does. The
+vehicle control node forwards that result to the simulation.
 
-
+The provided P controller is only a starting example, not an MPC. Test your
+controller in the simulation's crossing scenarios.
