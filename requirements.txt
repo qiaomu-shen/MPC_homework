@@ -1,9 +1,4 @@
-pygame
+pygame-ce
 casadi
 scipy
-empy
-catkin_pkg
-lark
-setuptools
-pyyaml
 matplotlib
