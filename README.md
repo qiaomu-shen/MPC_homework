@@ -1,3 +1,7 @@
+source ~/work/ptce-venv/bin/activate
+
+/home/bern/work/ptce-venv/bin/python
+
 # PTCE Lecture Simulation Framework
 
 Pedestrian–vehicle crossing simulation framework used in the **Practical Tools for Control Engineers** lectures.
