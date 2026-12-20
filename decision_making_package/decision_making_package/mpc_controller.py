@@ -15,7 +15,7 @@ class VehicleState(NamedTuple):
 
 @dataclass(frozen=True)
 class PredictionConfig:
-    """Prediction timing and controller settings in SI units."""
+    """Prediction timing and controller settings."""
 
     control_period: float = 0.2
     prediction_steps: int = 25
