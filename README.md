@@ -1,5 +1,7 @@
 source ~/work/ptce-venv/bin/activate
 
+https://gitlab.kit.edu/uyzow/practical-tools-for-control-engineers-homework-repo
+
 /home/bern/work/ptce-venv/bin/python
 
 # PTCE Lecture Simulation Framework
