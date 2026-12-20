@@ -173,6 +173,133 @@ def test_previous_acceleration_influences_first_command():
 
 
 # --------------------------------------------------------------------------
+# Single-step (prediction_steps=1) handling
+# --------------------------------------------------------------------------
+
+
+def _analytic_single_step(mpc, v0, vref, aprev):
+    """Closed-form optimum for the one-step problem (unconstrained interior)."""
+    model = mpc.model
+    weights = mpc.weights
+    dt = model.config.control_period
+
+    optimal = (weights.jerk * aprev + weights.speed * dt * (vref - v0)) / (
+        weights.acceleration + weights.jerk + weights.speed * dt**2
+    )
+    optimal = max(
+        model.config.min_acceleration,
+        min(optimal, model.config.max_acceleration),
+    )
+    optimal = max(optimal, -v0 / dt)  # predicted speed >= 0
+    return optimal
+
+
+@pytest.mark.parametrize(
+    ("v0", "vref", "aprev"),
+    [(0.0, 0.2, 0.0), (0.0, 0.2, 0.5), (2.0, 3.0, 0.2)],
+)
+def test_single_step_matches_analytic_solution(v0, vref, aprev):
+    model = VehiclePredictionModel(PredictionConfig(prediction_steps=1))
+    mpc = SpeedMPC(model)
+
+    solution = mpc.solve(v0, vref, aprev)
+
+    assert solution.success
+    assert len(solution.accelerations) == 1
+    assert len(solution.velocities) == 2
+    assert solution.accelerations[0] == pytest.approx(
+        _analytic_single_step(mpc, v0, vref, aprev)
+    )
+    assert solution.velocities[1] == pytest.approx(
+        v0 + model.config.control_period * solution.accelerations[0]
+    )
+
+
+# --------------------------------------------------------------------------
+# Input validation
+# --------------------------------------------------------------------------
+
+
+def test_rejects_negative_target_speed():
+    mpc = SpeedMPC()
+
+    with pytest.raises(ValueError, match="nonnegative"):
+        mpc.solve(5.0, -1.0)
+
+
+def test_rejects_negative_dynamic_target_entry():
+    mpc = SpeedMPC()
+    target = [8.0] * (mpc.horizon - 1) + [-0.1]
+
+    with pytest.raises(ValueError, match="nonnegative"):
+        mpc.solve(5.0, target)
+
+
+def test_rejects_negative_current_velocity():
+    mpc = SpeedMPC()
+
+    with pytest.raises(ValueError, match="nonnegative"):
+        mpc.solve(-1.0, 8.0)
+
+
+def test_clamps_tiny_negative_current_velocity_to_zero():
+    mpc = SpeedMPC()
+
+    solution = mpc.solve(-1e-9, 0.0)
+
+    assert solution.success
+    assert solution.velocities[0] == 0.0
+    assert solution.accelerations == pytest.approx(
+        mpc.solve(0.0, 0.0).accelerations
+    )
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_rejects_nonfinite_current_velocity(value):
+    mpc = SpeedMPC()
+
+    with pytest.raises(ValueError, match="finite"):
+        mpc.solve(value, 8.0)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf")])
+def test_rejects_nonfinite_target_speed(value):
+    mpc = SpeedMPC()
+
+    with pytest.raises(ValueError, match="finite"):
+        mpc.solve(5.0, value)
+
+
+# --------------------------------------------------------------------------
+# Solver-failure safety
+# --------------------------------------------------------------------------
+
+
+class _FailingOpti:
+    def set_value(self, *args, **kwargs):
+        return None
+
+    def solve(self):
+        return _FailingSolution()
+
+
+class _FailingSolution:
+    def stats(self):
+        return {"success": False}
+
+    def value(self, expression):
+        return [0.0]
+
+
+def test_solver_failure_raises_instead_of_returning_invalid_control():
+    mpc = SpeedMPC()
+    mpc._opti = _FailingOpti()
+
+    with pytest.raises(RuntimeError, match="did not converge"):
+        mpc.solve(5.0, 8.0)
+
+
+# --------------------------------------------------------------------------
 # Six rolling-horizon closed-loop groups (at least eight seconds each)
 # --------------------------------------------------------------------------
 
@@ -240,6 +367,17 @@ def test_closed_loop_low_speed_hold():
 
     assert_constraints_respected(mpc, velocities, accelerations)
     assert abs(velocities[-1] - 1.0) < 0.1
+
+
+@pytest.mark.parametrize("initial_velocity", [4.0, 7.0, 8.0, 10.0])
+def test_closed_loop_converges_to_reference_speed(initial_velocity):
+    mpc = SpeedMPC()
+    velocities, accelerations = run_closed_loop(
+        mpc, initial_velocity, 8.0, seconds=10.0
+    )
+
+    assert_constraints_respected(mpc, velocities, accelerations)
+    assert abs(velocities[-1] - 8.0) < 0.15
 
 
 # --------------------------------------------------------------------------

@@ -11,9 +11,11 @@ from math import isfinite
 from typing import Optional, Sequence, Tuple, Union
 
 import casadi as ca
+import numpy as np
 
 from decision_making_package.decision_making_package.mpc_controller import (
     VehiclePredictionModel,
+    VehicleState,
 )
 
 # Solvers are tried in this order; the first one that can solve the warm-up
@@ -27,6 +29,10 @@ _SOLVER_PREFERENCE = (
     "piqp",
     "qrqp",
 )
+
+# Velocities within this distance of zero (including tiny negative values
+# caused by floating-point error) are treated as exactly zero.
+_ZERO_VELOCITY_TOL = 1e-6
 
 
 @dataclass(frozen=True)
@@ -174,22 +180,30 @@ class SpeedMPC:
         horizon = self.horizon
         target = self._coerce_target(target_speed)
 
-        if not isfinite(float(current_velocity)):
-            raise ValueError("current_velocity must be finite")
+        current_velocity = self._sanitize_current_velocity(current_velocity)
         if not isfinite(float(previous_acceleration)):
             raise ValueError("previous_acceleration must be finite")
 
-        self._opti.set_value(self._p_v0, float(current_velocity))
+        self._opti.set_value(self._p_v0, current_velocity)
         self._opti.set_value(self._p_aprev, float(previous_acceleration))
         self._opti.set_value(self._p_vref, target)
 
         solution = self._opti.solve()
         success = bool(solution.stats().get("success", False))
+        if not success:
+            raise RuntimeError("speed MPC solver did not converge")
 
-        accelerations = tuple(float(x) for x in solution.value(self._a))
-        velocities = self._roll_forward(float(current_velocity), accelerations)
+        # ``solution.value`` can return a bare scalar for a one-element
+        # decision vector; flatten it so iteration works for every horizon.
+        accelerations = tuple(
+            float(x) for x in np.asarray(solution.value(self._a)).ravel()
+        )
+        if not all(isfinite(a) for a in accelerations):
+            raise RuntimeError("speed MPC solver returned non-finite accelerations")
+
+        velocities = self._roll_forward(current_velocity, accelerations)
         cost = self._evaluate_cost(
-            float(current_velocity), target, float(previous_acceleration),
+            current_velocity, target, float(previous_acceleration),
             accelerations, velocities,
         )
 
@@ -201,29 +215,51 @@ class SpeedMPC:
             success=success,
         )
 
+    def _sanitize_current_velocity(self, current_velocity: float) -> float:
+        """Validate the measured speed and clamp float error near zero.
+
+        A clearly negative speed is rejected; a value within floating-point
+        noise of zero is treated as exactly zero.
+        """
+        value = float(current_velocity)
+        if not isfinite(value):
+            raise ValueError("current_velocity must be finite")
+        if value < -_ZERO_VELOCITY_TOL:
+            raise ValueError("current_velocity must be nonnegative")
+        return 0.0 if value < 0.0 else value
+
     def _coerce_target(self, target_speed: Union[float, Sequence[float]]) -> Tuple[float, ...]:
         horizon = self.horizon
         if isinstance(target_speed, (int, float)):
-            if not isfinite(float(target_speed)):
+            value = float(target_speed)
+            if not isfinite(value):
                 raise ValueError("target_speed must be finite")
-            return tuple([float(target_speed)] * horizon)
+            if value < 0.0:
+                raise ValueError("target_speed must be nonnegative")
+            return tuple([value] * horizon)
 
         values = tuple(float(x) for x in target_speed)
         if len(values) != horizon:
             raise ValueError(
                 f"target_speed must be a scalar or a sequence of length {horizon}"
             )
-        if not all(isfinite(x) for x in values):
-            raise ValueError("target_speed entries must be finite")
+        for value in values:
+            if not isfinite(value):
+                raise ValueError("target_speed entries must be finite")
+            if value < 0.0:
+                raise ValueError("target_speed entries must be nonnegative")
         return values
 
     def _roll_forward(
         self, initial_velocity: float, accelerations: Sequence[float]
     ) -> Tuple[float, ...]:
         velocities = [initial_velocity]
-        dt = self.control_period
+        velocity = initial_velocity
         for acceleration in accelerations:
-            velocities.append(velocities[-1] + dt * acceleration)
+            velocity = self.model.step(
+                VehicleState(0.0, velocity), acceleration
+            ).velocity
+            velocities.append(velocity)
         return tuple(velocities)
 
     def _evaluate_cost(
